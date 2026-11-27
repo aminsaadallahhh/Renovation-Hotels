@@ -49,7 +49,9 @@ tout est au même endroit, sauvegardé avec la base, et fonctionne aussi en lign
 
 1. Poussez le dossier sur un dépôt GitHub **privé**, importez-le dans Vercel.
 2. Variables : `DATABASE_URL`, `SECURE_COOKIES=1`, `CRON_SECRET`, `APP_URL`.
-3. La synchronisation Google Sheet tourne chaque minute (`vercel.json` → `/api/cron/sheet-sync`).
+3. La synchronisation Google Sheet automatique tourne une fois par jour à 3 h (`vercel.json`), la limite de l'offre
+   gratuite Hobby ; le bouton « Synchroniser maintenant » (Paramètres) synchronise à tout moment. Avec l'offre Pro,
+   mettez `"* * * * *"` dans `vercel.json` pour une synchro chaque minute.
    Ailleurs (Railway, VPS…), appelez cette adresse chaque minute avec l'en-tête `Authorization: Bearer <CRON_SECRET>`.
 4. Sauvegardes : Neon garde l'historique (restauration à un instant donné). Paramètres → Google Sheet → « Exporter tout »
    télécharge aussi toutes les données en JSON.
