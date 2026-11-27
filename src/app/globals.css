@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/* Palette: anthracite, white, light grey, orange accent for important statuses (same as the desktop app). */
+@theme {
+  --color-ink: #1f2328;
+  --color-ink-2: #57606a;
+  --color-ink-3: #8c959f;
+  --color-bg: #f4f5f6;
+  --color-card: #ffffff;
+  --color-line: #d8dde3;
+  --color-line-2: #eceff2;
+  --color-side: #1f2328;
+  --color-side-2: #2d333b;
+  --color-side-3: #373e47;
+  --color-accent: #e8710a;
+  --color-accent-bg: #fff1e5;
+  --color-ok: #1a7f37;
+  --color-ok-bg: #e6f4ea;
+  --color-warn: #9a6700;
+  --color-warn-bg: #fff8c5;
+  --color-bad: #cf222e;
+  --color-bad-bg: #ffebe9;
+  --color-info: #0969da;
+  --color-info-bg: #ddf4ff;
+  --color-purple: #8250df;
+  --color-purple-bg: #fbefff;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  --radius-card: 8px;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-bg text-ink font-sans text-[15px] leading-normal; }
+  h1 { @apply text-2xl font-bold leading-tight mb-1; }
+  h2 { @apply text-[17px] font-semibold mb-3; }
+  h3 { @apply text-[15px] font-semibold mb-2; }
+  a { @apply text-info; }
+  :focus-visible { outline: 3px solid #f6b26b; outline-offset: 1px; }
+  input, select, textarea { font-size: 16px; }
+  progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; background: var(--color-line-2); overflow: hidden; }
+  progress::-webkit-progress-bar { background: var(--color-line-2); border-radius: 4px; }
+  progress::-webkit-progress-value { background: var(--progress, var(--color-ink)); border-radius: 4px; }
+  progress::-moz-progress-bar { background: var(--progress, var(--color-ink)); border-radius: 4px; }
+  dialog::backdrop { background: rgb(31 35 40 / 0.45); }
+}
+
+/* Long press marks on rooms (« Pas pu ouvrir » red, « À revisiter » black). */
+.marked { outline: 3px solid var(--color-ink) !important; outline-offset: -3px; }
+.marked-closed { outline: 3px solid var(--color-bad) !important; outline-offset: -3px; }
+
+/* Room status colours, used by the grid tiles and pills. */
+.st-non_inspectee { --st: #8c959f; --st-bg: #f6f8fa; }
+.st-inspectee { --st: #0969da; --st-bg: #ddf4ff; }
+.st-en_renovation { --st: #e8710a; --st-bg: #fff1e5; }
+.st-attente_inspection_finale { --st: #8250df; --st-bg: #fbefff; }
+.st-prete_remise { --st: #1a7f37; --st-bg: #e6f4ea; }
+.st-livree { --st: #1a7f37; --st-bg: #dafbe1; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+  .print-plain { border: 0 !important; padding: 0 !important; }
+  a { color: inherit; text-decoration: none; }
+}
