@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/card';
+import { Segmented } from '@/components/ui/segmented';
 import { Pill, PriorityPill } from '@/components/ui/pill';
 import { t } from '@/lib/i18n';
 import { fmtDate } from '@/lib/utils';
@@ -16,7 +17,7 @@ export function DefectBlock({ d, showRoom }: { d: DefectView; showRoom?: boolean
       {d.photos.length ? (
         <div className="mt-2 flex flex-wrap gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {d.photos.map((p) => <img key={p.id} src={`/api/files/${p.fileId}`} alt={d.title} className="h-32 rounded-md border border-line object-cover print:h-40" />)}
+          {d.photos.map((p) => <img key={p.id} src={`/api/files/${p.fileId}`} alt={d.title} className="h-32 rounded-xl border border-line object-cover print:h-40" />)}
         </div>
       ) : null}
     </div>
@@ -32,10 +33,10 @@ export function ReportShell({ title, hotel, address, who, back, status, basePath
       <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-2">
         <Link href={back.href} className="text-sm">← {back.label}</Link>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex">
-            <Link href={`${basePath}?statut=ouvert`} className={`rounded-l-md border px-3 py-2 text-sm font-semibold no-underline ${status === 'ouvert' ? 'border-ink bg-ink text-white' : 'border-line bg-card text-ink'}`}>{t('reports.onlyOpen')}</Link>
-            <Link href={`${basePath}?statut=tous`} className={`rounded-r-md border px-3 py-2 text-sm font-semibold no-underline ${status === 'tous' ? 'border-ink bg-ink text-white' : 'border-line bg-card text-ink'}`}>{t('reports.all')}</Link>
-          </div>
+          <Segmented items={[
+            { key: 'ouvert', label: t('reports.onlyOpen'), active: status === 'ouvert', href: `${basePath}?statut=ouvert` },
+            { key: 'tous', label: t('reports.all'), active: status === 'tous', href: `${basePath}?statut=tous` },
+          ]} />
           <PrintButton />
         </div>
       </div>

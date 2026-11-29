@@ -20,7 +20,7 @@ function Thumbs({ ids, onOpen }: { ids: string[]; onOpen: (id: string) => void }
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       {ids.map((id) => (
-        <button key={id} type="button" onClick={() => onOpen(id)} className="size-16 overflow-hidden rounded-md border border-line">
+        <button key={id} type="button" onClick={() => onOpen(id)} className="size-16 overflow-hidden rounded-xl border border-line">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photoUrl(id)} alt="" className="size-full object-cover" />
         </button>
@@ -58,14 +58,14 @@ export function TaskCard({ d, room }: { d: DefectView; room?: { description: str
       <h3 className="mt-2 mb-0">{d.title}</h3>
       <div className="text-xs text-ink-2">{d.ref} · {d.categoryLabel} · {fmtDate(d.identifiedAt, false)}</div>
       {d.description ? <p className="mt-1 text-sm">{d.description}</p> : null}
-      {d.workStatus === 'a_refaire' && d.verifyNote ? <p className="mt-2 rounded-md bg-bad-bg p-2 text-sm text-bad">{t('mytasks.redoBy', { who: d.verifiedByName || '—' })} {d.verifyNote}</p> : null}
+      {d.workStatus === 'a_refaire' && d.verifyNote ? <p className="mt-2 rounded-xl bg-bad-bg p-2 text-sm text-bad">{t('mytasks.redoBy', { who: d.verifiedByName || '—' })} {d.verifyNote}</p> : null}
       {d.photos.length ? <><div className="mt-2 text-xs font-semibold text-ink-2">{t('mytasks.defectPhotos')}</div><Thumbs ids={d.photos.map((p) => p.fileId)} onOpen={setImg} /></> : null}
       <div className="mt-2 text-xs font-semibold text-ink-2">{t('mytasks.proofs')}</div>
       {d.proofs.length ? <Thumbs ids={d.proofs.map((p) => p.fileId)} onOpen={setImg} /> : <p className="text-sm text-ink-2">{t('mytasks.noProof')}</p>}
       {waiting ? <p className="mt-2 font-semibold text-purple">{t('mytasks.waiting')}</p> : (
         <div className="mt-3 flex flex-wrap gap-2">
           {d.workStatus !== 'en_cours' ? <Button disabled={busy} onClick={() => work('en_cours')}>{t('mytasks.start')}</Button> : null}
-          <label className="inline-flex min-h-10 cursor-pointer items-center rounded-md border border-line bg-card px-3.5 font-semibold hover:bg-bg">
+          <label className="inline-flex min-h-10 cursor-pointer items-center rounded-xl border border-line bg-card px-3.5 font-semibold hover:bg-hover">
             {t('mytasks.proof')}
             <input type="file" accept="image/*" capture="environment" hidden onChange={async (e) => {
               const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;

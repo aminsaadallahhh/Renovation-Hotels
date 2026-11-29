@@ -46,7 +46,7 @@ export default async function QuantPage() {
           </tr></thead>
           {groups.map((g) => (
             <tbody key={g.group} className="break-inside-avoid">
-              <tr><th colSpan={phases.length + 2} className="bg-bg p-2 text-left text-xs tracking-wide text-ink-2 uppercase">{g.group}</th></tr>
+              <tr><th colSpan={phases.length + 2} className="bg-sunken p-2 text-left text-xs tracking-wide text-ink-2 uppercase">{g.group}</th></tr>
               {g.rows.map((r) => (
                 <tr key={r.label} className="border-t border-line-2">
                   <td className="p-2">{r.label}</td>

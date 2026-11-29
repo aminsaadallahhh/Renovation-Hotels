@@ -18,7 +18,7 @@ export function Dialog({ open, onClose, title, children, className, wide }: {
       ref={ref}
       onClose={onClose}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
-      className={cn('m-auto max-h-[90vh] w-[calc(100%-24px)] overflow-auto rounded-card border border-line bg-card p-5 text-ink shadow-xl',
+      className={cn('m-auto max-h-[88vh] w-[calc(100%-24px)] overflow-auto rounded-[22px] border border-line bg-card p-7 text-ink shadow-[var(--shadow-pop)]',
         wide ? 'max-w-3xl' : 'max-w-lg', className)}
     >
       {open ? (
@@ -32,5 +32,5 @@ export function Dialog({ open, onClose, title, children, className, wide }: {
 }
 
 export function DialogActions({ children }: { children: ReactNode }) {
-  return <div className="mt-4 flex flex-wrap items-center gap-2">{children}</div>;
+  return <div className="mt-6 flex flex-row-reverse flex-wrap items-center justify-start gap-2">{children}</div>;
 }

@@ -86,7 +86,7 @@ export function MarksLayer({ initial, children }: { initial: [string, Kind][]; c
         {menu ? (
           <div className="flex flex-col gap-2">
             <Button className={cn('justify-start', cur === 'fermee' && 'border-bad bg-bad-bg')} onClick={() => setMark(menu.id, 'fermee')}>🔒 {t('marks.fermee')}</Button>
-            <Button className={cn('justify-start', cur === 'revisiter' && 'border-ink bg-line-2')} onClick={() => setMark(menu.id, 'revisiter')}>◼ {t('marks.revisiter')}</Button>
+            <Button className={cn('justify-start', cur === 'revisiter' && 'border-primary bg-selected')} onClick={() => setMark(menu.id, 'revisiter')}>◼ {t('marks.revisiter')}</Button>
             {cur ? <Button className="justify-start" onClick={() => setMark(menu.id, null)}>✕ {t('marks.remove')}</Button> : null}
             <Button variant="ghost" onClick={() => setMenu(null)}>{t('common.cancel')}</Button>
           </div>

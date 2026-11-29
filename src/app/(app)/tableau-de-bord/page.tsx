@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ButtonLink } from '@/components/ui/button';
 import { Card, CardHead, Empty, PageHead } from '@/components/ui/card';
+import { Segmented } from '@/components/ui/segmented';
 import { BarRow, Progress } from '@/components/ui/pill';
 import { dashboardData } from '@/features/dashboard/queries';
 import { t } from '@/lib/i18n';
@@ -41,7 +42,7 @@ function WeeklyChart({ weekly }: { weekly: { date: string; inspections: number }
         const day = new Date(`${d.date}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'short' });
         return (
           <g key={d.date}>
-            <rect x={x} y={y} width={bw} height={Math.max(h, 0)} rx="4" fill={i === weekly.length - 1 ? 'var(--color-accent)' : 'var(--color-ink)'} />
+            <rect x={x} y={y} width={bw} height={Math.max(h, 0)} rx="6" fill={i === weekly.length - 1 ? 'var(--color-primary)' : 'color-mix(in srgb, var(--color-ink) 18%, transparent)'} />
             <text x={x + bw / 2} y={y - 6} textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--color-ink)">{d.inspections || ''}</text>
             <text x={x + bw / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="var(--color-ink-2)">{day}</text>
           </g>
@@ -53,12 +54,12 @@ function WeeklyChart({ weekly }: { weekly: { date: string; inspections: number }
 
 function Kpi({ icon, tone, value, label, sub, href, bar }: { icon: string; tone: ToneKey; value: number; label: string; sub?: string; href: string; bar?: number }) {
   return (
-    <Link href={href} className="block rounded-card border border-line bg-card px-4 py-3.5 text-ink no-underline hover:border-ink-3">
-      <span className={cn('mb-2 inline-grid size-8 place-items-center rounded-md text-sm font-bold', ICON_TONE[tone])}>{icon}</span>
-      <div className="text-3xl leading-tight font-bold tabular-nums">{value}</div>
-      <div className="text-[13px] text-ink-2">{label}</div>
+    <Link href={href} className="press block rounded-card border border-line bg-card p-5 text-ink no-underline hover:no-underline hover:-translate-y-0.5 hover:shadow-[var(--shadow-float)]">
+      <span className={cn('mb-4 inline-grid size-9 place-items-center rounded-full text-sm font-semibold', ICON_TONE[tone])}>{icon}</span>
+      <div className="text-[34px] leading-none font-semibold tracking-[-0.03em] tabular-nums">{value}</div>
+      <div className="mt-1.5 text-[14px] font-medium">{label}</div>
       {sub ? <div className="text-xs text-ink-3">{sub}</div> : null}
-      {bar != null ? <div className="mt-2"><Progress value={bar} tone={tone === 'grey' ? undefined : (tone as 'info')} /></div> : null}
+      {bar != null ? <div className="mt-3"><Progress value={bar} tone={tone === 'grey' ? undefined : (tone as 'info')} /></div> : null}
     </Link>
   );
 }
@@ -70,10 +71,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const can = (x: Parameters<typeof hasPerm>[1]) => hasPerm(ctx, x);
   const r = d.rooms, p = ctx.project, first = (ctx.user.name || '').split(' ')[0];
   const lotSwitch = d.lots.delivered ? (
-    <div className="flex">
-      <ButtonLink href="/tableau-de-bord" variant={all ? 'default' : 'primary'} className="rounded-r-none">{t('lots.dashActive')}</ButtonLink>
-      <ButtonLink href="/tableau-de-bord?tranche=all" variant={all ? 'primary' : 'default'} className="rounded-l-none">{t('lots.dashAll')}</ButtonLink>
-    </div>
+    <Segmented items={[
+      { key: 'actif', label: t('lots.dashActive'), active: !all, href: '/tableau-de-bord' },
+      { key: 'all', label: t('lots.dashAll'), active: all, href: '/tableau-de-bord?tranche=all' },
+    ]} />
   ) : null;
   const head = (
     <PageHead title={t('dashboard.hello', { name: first })}
@@ -115,7 +116,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <>
       {head}
-      <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
+      <div className="rise mb-6 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-4">
         <Kpi icon="▦" tone="grey" value={r.total} label={t('dashboard.rooms')} sub={t('dashboard.floorsCount', { n: d.floors.length })} href="/chambres" />
         <Kpi icon="✓" tone="info" value={r.inspected} label={t('dashboard.inspected')} sub={t('dashboard.pctOfRooms', { n: progress })} href="/chambres?statut=inspectee" bar={progress} />
         <Kpi icon="!" tone="accent" value={r.notInspected} label={t('dashboard.notInspected')} sub={t('dashboard.toDo')} href="/chambres?statut=non_inspectee" bar={pct(r.notInspected, r.total)} />
@@ -123,15 +124,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         {d.defects ? <Kpi icon="⚑" tone="purple" value={d.defects.open} label={t('dashboard.openDefects')} sub={t('dashboard.defectsCritical', { n: d.defects.critical })} href="/rapports" /> : null}
         {can('view_audit') ? <Kpi icon="〜" tone="ok" value={d.activityWeek} label={t('dashboard.activity')} sub={t('dashboard.thisWeek')} href="/journal" /> : null}
       </div>
-      <div className="grid gap-4 lg:grid-cols-2 [&>*]:mb-0">
+      <div className="grid gap-5 lg:grid-cols-2 [&>*]:mb-0">
         {staff ? <Card><CardHead title={t('dashboard.weekly')}><span className="text-sm text-ink-2">{t('dashboard.last7')}</span></CardHead><WeeklyChart weekly={d.weekly} /></Card> : null}
         {staff ? (
           <Card>
             <h2>{t('dashboard.quick')}</h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {quick.map(([ic, tone, k, href]) => (
-                <Link key={k} href={href} className="flex flex-col gap-0.5 rounded-md border border-line-2 p-3 text-ink no-underline hover:border-line hover:bg-bg">
-                  <span className={cn('mb-1 inline-grid size-7 place-items-center rounded-md text-sm', ICON_TONE[tone])}>{ic}</span>
+                <Link key={k} href={href} className="press flex flex-col gap-0.5 rounded-[14px] bg-sunken p-3.5 text-ink no-underline hover:no-underline hover:bg-hover">
+                  <span className={cn('mb-2 inline-grid size-8 place-items-center rounded-full text-sm', ICON_TONE[tone])}>{ic}</span>
                   <b className="text-sm">{t(`dashboard.qa.${k}`)}</b>
                   <span className="text-xs text-ink-2">{t(`dashboard.qa.${k}Sub`)}</span>
                 </Link>
@@ -149,17 +150,17 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         ) : null}
         <Card>
           <h2>{t('dashboard.project')}</h2>
-          <h3 className="text-xl">{p.hotelName}</h3>
+          <h3 className="text-[21px] tracking-[-0.02em]">{p.hotelName}</h3>
           <p className="text-sm text-ink-2">{p.address || ''}{p.startDate ? ` · ${fmtDate(p.startDate, false)} → ${fmtDate(p.endDate, false)}` : ''}</p>
           <div className="text-sm text-ink-2">{t('dashboard.inspectionProgress')}</div>
-          <div className="text-3xl font-bold">{progress} %</div>
+          <div className="my-1 text-[40px] leading-none font-semibold tracking-[-0.03em]">{progress} %</div>
           <Progress value={progress} />
           {d.schedule ? (
             <p className="mt-3 text-sm">{t('dashboard.elapsed', { n: d.schedule.elapsedPct })} · {d.schedule.daysLeft >= 0 ? t('dashboard.daysLeft', { n: d.schedule.daysLeft }) : t('dashboard.overdue', { n: -d.schedule.daysLeft })}</p>
           ) : null}
           <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
             {([['prete_remise', 'completed', r.completed, 'ok'], ['en_renovation', 'underRenovation', r.underRenovation, 'info'], ['non_inspectee', 'notInspected', r.notInspected, 'bad']] as const).map(([st, k, v, tone]) => (
-              <Link key={st} href={`/chambres?statut=${st}`} className={cn('flex flex-col rounded-md p-2 no-underline', ICON_TONE[tone])}>
+              <Link key={st} href={`/chambres?statut=${st}`} className={cn('press flex flex-col rounded-[14px] p-3 no-underline hover:no-underline', ICON_TONE[tone])}>
                 <span className="text-xs">{t(`dashboard.${k}`)}</span><b className="text-lg">{v}</b>
               </Link>
             ))}
@@ -174,7 +175,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   const [ic, tone] = ACT_ICON[a.action] || ['•', 'grey'];
                   const inner = (
                     <>
-                      <span className={cn('inline-grid size-8 shrink-0 place-items-center rounded-md text-sm', ICON_TONE[tone])}>{ic}</span>
+                      <span className={cn('inline-grid size-9 shrink-0 place-items-center rounded-full text-sm', ICON_TONE[tone])}>{ic}</span>
                       <span className="min-w-0 flex-1"><b className="block truncate text-sm text-ink">{activityText(a)}</b><span className="text-xs text-ink-2">{a.actor || (a.action === 'sheet_sync' ? 'Google Sheet' : '—')}</span></span>
                       <span className="text-xs whitespace-nowrap text-ink-2">{timeAgo(a.createdAt)}</span>
                     </>

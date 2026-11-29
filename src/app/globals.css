@@ -1,64 +1,145 @@
 @import "tailwindcss";
 
-/* Palette: anthracite, white, light grey, orange accent for important statuses (same as the desktop app). */
+/*
+ * Apple-inspired design tokens. ~90 % neutral (white, #F5F5F7, #1D1D1F, black), one blue accent (`primary`) for actions
+ * and active states. Status colours (ok / bad / warn / info / accent / purple) keep their meaning everywhere.
+ * Every token flips in dark mode (system setting) below.
+ */
 @theme {
-  --color-ink: #1f2328;
-  --color-ink-2: #57606a;
-  --color-ink-3: #8c959f;
-  --color-bg: #f4f5f6;
+  --color-ink: #1d1d1f;
+  --color-ink-2: #6e6e73;
+  --color-ink-3: #86868b;
+  --color-bg: #f5f5f7;
   --color-card: #ffffff;
-  --color-line: #d8dde3;
-  --color-line-2: #eceff2;
-  --color-side: #1f2328;
-  --color-side-2: #2d333b;
-  --color-side-3: #373e47;
-  --color-accent: #e8710a;
-  --color-accent-bg: #fff1e5;
-  --color-ok: #1a7f37;
-  --color-ok-bg: #e6f4ea;
-  --color-warn: #9a6700;
-  --color-warn-bg: #fff8c5;
-  --color-bad: #cf222e;
-  --color-bad-bg: #ffebe9;
-  --color-info: #0969da;
-  --color-info-bg: #ddf4ff;
-  --color-purple: #8250df;
-  --color-purple-bg: #fbefff;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
-  --radius-card: 8px;
+  --color-sunken: #f5f5f7;
+  --color-line: rgb(0 0 0 / 0.08);
+  --color-line-2: rgb(0 0 0 / 0.05);
+  --color-primary: #0071e3;
+  --color-primary-hover: #0077ed;
+  --color-on-primary: #ffffff;
+  --color-glass: rgb(255 255 255 / 0.72);
+  --color-hover: rgb(0 0 0 / 0.04);
+  --color-selected: rgb(0 0 0 / 0.06);
+  --color-accent: #c45500;
+  --color-accent-bg: #fff4e5;
+  --color-ok: #1d7f3a;
+  --color-ok-bg: #e9f8ee;
+  --color-warn: #8a5a00;
+  --color-warn-bg: #fff8e1;
+  --color-bad: #d70015;
+  --color-bad-bg: #ffeef0;
+  --color-info: #0066cc;
+  --color-info-bg: #e8f2fd;
+  --color-purple: #7d3cbd;
+  --color-purple-bg: #f6eefd;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --radius-card: 18px;
+  --radius-field: 12px;
+  --ease-apple: cubic-bezier(0.25, 1, 0.5, 1);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);
+  --shadow-pop: 0 24px 64px rgb(0 0 0 / 0.18), 0 2px 8px rgb(0 0 0 / 0.08);
+}
+
+/* Dark mode: black canvas, #161617 cards, hairlines in white alpha. Unlayered, so it wins over the theme layer. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-ink: #f5f5f7;
+    --color-ink-2: #a1a1a6;
+    --color-ink-3: #86868b;
+    --color-bg: #000000;
+    --color-card: #161617;
+    --color-sunken: #1d1d1f;
+    --color-line: rgb(255 255 255 / 0.1);
+    --color-line-2: rgb(255 255 255 / 0.06);
+    --color-primary: #0a84ff;
+    --color-primary-hover: #409cff;
+    --color-glass: rgb(22 22 23 / 0.72);
+    --color-hover: rgb(255 255 255 / 0.06);
+    --color-selected: rgb(255 255 255 / 0.1);
+    --color-accent: #ff9f0a;
+    --color-accent-bg: rgb(255 159 10 / 0.15);
+    --color-ok: #30d158;
+    --color-ok-bg: rgb(48 209 88 / 0.15);
+    --color-warn: #ffd60a;
+    --color-warn-bg: rgb(255 214 10 / 0.14);
+    --color-bad: #ff453a;
+    --color-bad-bg: rgb(255 69 58 / 0.16);
+    --color-info: #409cff;
+    --color-info-bg: rgb(10 132 255 / 0.16);
+    --color-purple: #bf5af2;
+    --color-purple-bg: rgb(191 90 242 / 0.16);
+    --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.4);
+    color-scheme: dark;
+  }
 }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
-  body { @apply bg-bg text-ink font-sans text-[15px] leading-normal; }
-  h1 { @apply text-2xl font-bold leading-tight mb-1; }
-  h2 { @apply text-[17px] font-semibold mb-3; }
-  h3 { @apply text-[15px] font-semibold mb-2; }
-  a { @apply text-info; }
-  :focus-visible { outline: 3px solid #f6b26b; outline-offset: 1px; }
+  html { -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { @apply bg-bg text-ink font-sans text-[15px] leading-[1.47]; letter-spacing: -0.009em; }
+  /* Display type: tight tracking and leading on large sizes, neutral on body text. */
+  h1 { @apply mb-1 text-[28px] leading-[1.1] font-semibold md:text-[34px]; letter-spacing: -0.025em; }
+  h2 { @apply mb-3 text-[19px] leading-tight font-semibold; letter-spacing: -0.018em; }
+  h3 { @apply mb-2 text-[15px] font-semibold; letter-spacing: -0.012em; }
+  a { @apply text-primary no-underline; }
+  a:hover { text-decoration: underline; text-underline-offset: 2px; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-primary) 55%, transparent); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: color-mix(in srgb, var(--color-primary) 25%, transparent); }
   input, select, textarea { font-size: 16px; }
-  progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; background: var(--color-line-2); overflow: hidden; }
-  progress::-webkit-progress-bar { background: var(--color-line-2); border-radius: 4px; }
-  progress::-webkit-progress-value { background: var(--progress, var(--color-ink)); border-radius: 4px; }
-  progress::-moz-progress-bar { background: var(--progress, var(--color-ink)); border-radius: 4px; }
-  dialog::backdrop { background: rgb(31 35 40 / 0.45); }
+  progress { appearance: none; width: 100%; height: 6px; border: 0; border-radius: 980px; background: var(--color-line-2); overflow: hidden; }
+  progress::-webkit-progress-bar { background: var(--color-line-2); border-radius: 980px; }
+  progress::-webkit-progress-value { background: var(--progress, var(--color-primary)); border-radius: 980px; transition: width 600ms var(--ease-apple); }
+  progress::-moz-progress-bar { background: var(--progress, var(--color-primary)); border-radius: 980px; }
+  /* Modals dim and blur what's behind them (focus on the task). */
+  dialog::backdrop { background: rgb(0 0 0 / 0.32); backdrop-filter: blur(6px); }
 }
 
-/* Long press marks on rooms (« Pas pu ouvrir » red, « À revisiter » black). */
+/* Frosted material for floating chrome (sidebar, top bar, sticky bars). */
+.glass { background: var(--color-glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); }
+
+/* Tactile press: instant feedback on pointer-down. */
+.press { transition: transform 100ms ease-out, background-color 200ms var(--ease-apple), box-shadow 200ms var(--ease-apple), border-color 200ms var(--ease-apple); }
+.press:active:not(:disabled) { transform: scale(0.97); }
+
+/* Dialogs materialise (scale + fade together), critically damped feel. */
+dialog[open] { animation: dialog-in 320ms var(--ease-apple); }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+/* Content rises in gently on navigation. */
+.rise { animation: rise 420ms var(--ease-apple) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  .press:active:not(:disabled) { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: var(--color-card); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  dialog::backdrop { backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --color-line: rgb(0 0 0 / 0.35); --color-ink-2: #3a3a3c; }
+}
+
+/* Long press marks on rooms (« Pas pu ouvrir » red, « À revisiter » ink). */
 .marked { outline: 3px solid var(--color-ink) !important; outline-offset: -3px; }
 .marked-closed { outline: 3px solid var(--color-bad) !important; outline-offset: -3px; }
 
 /* Room status colours, used by the grid tiles and pills. */
-.st-non_inspectee { --st: #8c959f; --st-bg: #f6f8fa; }
-.st-inspectee { --st: #0969da; --st-bg: #ddf4ff; }
-.st-en_renovation { --st: #e8710a; --st-bg: #fff1e5; }
-.st-attente_inspection_finale { --st: #8250df; --st-bg: #fbefff; }
-.st-prete_remise { --st: #1a7f37; --st-bg: #e6f4ea; }
-.st-livree { --st: #1a7f37; --st-bg: #dafbe1; }
+.st-non_inspectee { --st: var(--color-ink-3); --st-bg: var(--color-sunken); }
+.st-inspectee { --st: var(--color-info); --st-bg: var(--color-info-bg); }
+.st-en_renovation { --st: var(--color-accent); --st-bg: var(--color-accent-bg); }
+.st-attente_inspection_finale { --st: var(--color-purple); --st-bg: var(--color-purple-bg); }
+.st-prete_remise { --st: var(--color-ok); --st-bg: var(--color-ok-bg); }
+.st-livree { --st: var(--color-ok); --st-bg: var(--color-ok-bg); }
 
 @media print {
+  /* Reports always print light, even when the screen is in dark mode. */
+  :root {
+    color-scheme: light; --color-ink: #1d1d1f; --color-ink-2: #6e6e73; --color-bg: #fff; --color-card: #fff; --color-sunken: #f5f5f7;
+    --color-line: rgb(0 0 0 / 0.12); --color-line-2: rgb(0 0 0 / 0.06); --color-bad: #d70015; --color-ok: #1d7f3a; --color-accent: #c45500;
+  }
   .no-print { display: none !important; }
-  body { background: #fff; }
-  .print-plain { border: 0 !important; padding: 0 !important; }
+  body { background: #fff; color: #000; }
+  .print-plain { border: 0 !important; padding: 0 !important; box-shadow: none !important; }
   a { color: inherit; text-decoration: none; }
 }

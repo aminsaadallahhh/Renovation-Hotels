@@ -14,7 +14,7 @@ export function RoomFinder({ rooms }: { rooms: { id: string; number: string; ope
       <div className="mt-3 flex flex-wrap gap-1.5">
         {list.length ? list.map((r) => (
           <Link key={r.id} href={`/rapports/chambre/${r.id}`} data-room={r.id} data-room-number={r.number}
-            className={cn('rounded-md border px-2.5 py-1 text-sm font-semibold no-underline', r.open ? 'border-accent bg-accent-bg text-accent' : 'border-line bg-card text-ink')}>
+            className={cn('rounded-xl border px-2.5 py-1 text-sm font-semibold no-underline', r.open ? 'border-accent bg-accent-bg text-accent' : 'border-line bg-card text-ink')}>
             {r.number}{r.open ? ` · ${r.open}` : ''}
           </Link>
         )) : <span className="text-ink-2">{t('rooms.empty')}</span>}

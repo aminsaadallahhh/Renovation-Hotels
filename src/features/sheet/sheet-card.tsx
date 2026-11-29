@@ -29,7 +29,7 @@ export function SheetCard({ s, hotel }: { s: SheetInfo; hotel: string }) {
     <Card>
       <CardHead title={`🔗 ${t('sheet.title')}`}>{s.link ? <a href={s.link} target="_blank" rel="noopener" className="text-sm">{t('sheet.open')} ↗</a> : null}</CardHead>
       <p className="text-sm text-ink-2">{t('sheet.intro')}</p>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-bg p-2 text-sm">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sunken p-2 text-sm">
         <span>{t('sheet.account')} : <b>{s.account.gmail || (s.account.configured ? t('sheet.accountOn') : t('sheet.accountNone'))}</b></span>
         <Button size="sm" onClick={() => setChange(true)}>{t('sheet.change')}</Button>
       </div>
@@ -72,7 +72,7 @@ export function SheetCard({ s, hotel }: { s: SheetInfo; hotel: string }) {
       </details>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm text-ink-2">
         <span>Sauvegarde : la base Neon garde un historique (restauration à un instant donné). Export complet des données :</span>
-        <a href="/api/export" className="rounded-md border border-line px-3 py-1.5 font-semibold text-ink no-underline hover:bg-bg" download>⬇ {t('sheet.exportFull')}</a>
+        <a href="/api/export" className="rounded-xl border border-line px-3 py-1.5 font-semibold text-ink no-underline hover:bg-hover" download>⬇ {t('sheet.exportFull')}</a>
       </div>
       {change ? <GoogleAccountDialog lastLink={s.link} onClose={() => setChange(false)} /> : null}
     </Card>

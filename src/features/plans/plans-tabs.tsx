@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { t } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
+import { Segmented } from '@/components/ui/segmented';
 import { PlanViewer, type ViewPlan } from './plan-svg';
 
 /** Floor plans on the Structure page: view only (numbering is done in Settings → Plans d’étage). */
@@ -16,18 +16,12 @@ export function PlansTabs({ plans }: { plans: ViewPlan[] }) {
   const plan = plans.find((p) => p.id === cur) || plans[0];
   return (
     <Card>
-      <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="mb-0">{t('plans.title')}</h2>
-        <div className="flex flex-wrap" role="tablist">
-          {plans.map((p, i) => (
-            <button key={p.id} type="button" role="tab" aria-selected={p.id === plan.id}
-              onClick={() => { setCur(p.id); try { localStorage.setItem('planTab', p.id); } catch { /* storage unavailable */ } }}
-              className={cn('border border-line px-3 py-1.5 text-sm font-semibold', i === 0 && 'rounded-l-md', i === plans.length - 1 && 'rounded-r-md',
-                p.id === plan.id ? 'border-ink bg-ink text-white' : 'bg-card hover:bg-bg')}>
-              {p.floorName || p.label}
-            </button>
-          ))}
-        </div>
+        <Segmented label={t('plans.title')} items={plans.map((p) => ({
+          key: p.id, label: p.floorName || p.label, active: p.id === plan.id,
+          onClick: () => { setCur(p.id); try { localStorage.setItem('planTab', p.id); } catch { /* storage unavailable */ } },
+        }))} />
       </header>
       <p className="text-sm text-ink-2">{t('plans.viewHint')}</p>
       <PlanViewer plan={plan} onOpen={(id) => router.push(`/chambres/${id}`)} />

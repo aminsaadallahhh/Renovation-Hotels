@@ -63,7 +63,7 @@ export function PanZoomSvg({ plan, onTap, renderZone, overlay }: {
     pinch: null as null | { d: number; w: number }, target: null as Element | null, at: 0, slop: 6 });
 
   return (
-    <div className="relative overflow-hidden rounded-md border border-line bg-white" style={{ aspectRatio: `${fit.w} / ${fit.h}`, maxHeight: '75vh' }}>
+    <div className="relative overflow-hidden rounded-xl border border-line bg-white" style={{ aspectRatio: `${fit.w} / ${fit.h}`, maxHeight: '75vh' }}>
       <svg ref={svgRef} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet" className="size-full touch-none select-none"
         onPointerDown={(e) => {
           const s = g.current; s.slop = e.pointerType === 'mouse' ? 6 : 14;
@@ -100,9 +100,9 @@ export function PanZoomSvg({ plan, onTap, renderZone, overlay }: {
       </svg>
       <div className="absolute right-2 bottom-2 flex flex-col gap-1">
         {([['＋', 1.4, 'plans.zoomIn'], ['−', 1 / 1.4, 'plans.zoomOut']] as const).map(([l, f, k]) => (
-          <button key={k} type="button" aria-label={t(k)} onClick={() => zoom(f)} className="size-9 rounded-md border border-line bg-card text-lg font-bold shadow">{l}</button>
+          <button key={k} type="button" aria-label={t(k)} onClick={() => zoom(f)} className="size-9 rounded-xl border border-line bg-card text-lg font-bold shadow">{l}</button>
         ))}
-        <button type="button" aria-label={t('plans.reset')} onClick={() => setVb(fit)} className="size-9 rounded-md border border-line bg-card font-bold shadow">⟲</button>
+        <button type="button" aria-label={t('plans.reset')} onClick={() => setVb(fit)} className="size-9 rounded-xl border border-line bg-card font-bold shadow">⟲</button>
       </div>
       {overlay}
     </div>

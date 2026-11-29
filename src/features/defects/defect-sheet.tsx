@@ -20,7 +20,7 @@ export function ImageDialog({ fileId, onClose }: { fileId: string | null; onClos
   return (
     <Dialog open={!!fileId} onClose={onClose} wide>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {fileId ? <img src={photoUrl(fileId)} alt="" className="max-h-[75vh] w-full rounded-md object-contain" /> : null}
+      {fileId ? <img src={photoUrl(fileId)} alt="" className="max-h-[75vh] w-full rounded-xl object-contain" /> : null}
       <DialogActions><Button onClick={onClose}>{t('common.close')}</Button></DialogActions>
     </Dialog>
   );
@@ -83,13 +83,13 @@ export function DefectSheet({ defect: d, onClose, onChanged, canVerify }: { defe
             <div className="mb-1 text-[13px] font-semibold text-ink-2">{t('defects.photos')}</div>
             <div className="mb-3 flex flex-wrap gap-2">
               {d.photos.map((p) => (
-                <button key={p.id} type="button" onClick={() => setViewer(p)} className="relative size-20 overflow-hidden rounded-md border border-line">
+                <button key={p.id} type="button" onClick={() => setViewer(p)} className="relative size-20 overflow-hidden rounded-xl border border-line">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={photoUrl(p.fileId)} alt="" className="size-full object-cover" />
-                  {p.originalFileId ? <span className="absolute top-0.5 right-0.5 rounded bg-ink px-1 text-xs text-white">✎</span> : null}
+                  {p.originalFileId ? <span className="absolute top-0.5 right-0.5 rounded bg-primary px-1 text-xs text-on-primary">✎</span> : null}
                 </button>
               ))}
-              <label className="grid size-20 cursor-pointer place-items-center rounded-md border-2 border-dashed border-line text-center text-xs text-ink-2 hover:bg-bg">
+              <label className="grid size-20 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-line text-center text-xs text-ink-2 hover:bg-hover">
                 <span>📷<br />{t('defects.photo')}</span>
                 <input type="file" accept="image/*" multiple hidden onChange={async (e) => {
                   const files = [...(e.target.files || [])]; e.target.value = '';
@@ -108,13 +108,13 @@ export function DefectSheet({ defect: d, onClose, onChanged, canVerify }: { defe
               </label>
             </div>
             {d.workStatus !== 'a_faire' ? (
-              <div className="mb-3 rounded-md border border-line bg-bg p-3">
+              <div className="mb-3 rounded-xl border border-line bg-sunken p-3">
                 <div className="mb-1 flex flex-wrap items-center gap-2 text-sm font-semibold">{t('nav.mytasks')} · <WorkPill status={d.workStatus} />{d.workByName ? <span className="font-normal text-ink-2">{t('work.by', { who: d.workByName })}</span> : null}</div>
                 {d.workNote ? <p className="text-sm"><b>{t('work.workerNote')} :</b> {d.workNote}</p> : null}
                 {d.verifyNote ? <p className="text-sm text-ink-2">↩ {d.verifyNote}</p> : null}
                 <div className="mb-2 flex flex-wrap gap-2">
                   {d.proofs.map((p) => (
-                    <button key={p.id} type="button" onClick={() => setProof(p.fileId)} className="size-16 overflow-hidden rounded-md border border-line">
+                    <button key={p.id} type="button" onClick={() => setProof(p.fileId)} className="size-16 overflow-hidden rounded-xl border border-line">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={photoUrl(p.fileId)} alt="" className="size-full object-cover" />
                     </button>
@@ -147,11 +147,11 @@ export function DefectSheet({ defect: d, onClose, onChanged, canVerify }: { defe
         {viewer && d ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photoUrl(viewer.fileId)} alt={d.title} className="max-h-[70vh] w-full rounded-md object-contain" />
+            <img src={photoUrl(viewer.fileId)} alt={d.title} className="max-h-[70vh] w-full rounded-xl object-contain" />
             <p className="mt-2 text-sm text-ink-2">{d.ref} · {t('defects.addedOn', { d: fmtDate(viewer.createdAt) })}{viewer.takenAt ? ` · ${t('defects.takenOn', { d: fmtDate(viewer.takenAt) })}` : ''}</p>
             <DialogActions>
               <Button variant="primary" onClick={() => { setAnnot(viewer); setViewer(null); }}>✎ {t('annot.open')}</Button>
-              {viewer.originalFileId ? <a className="inline-flex min-h-10 items-center rounded-md border border-line px-3.5 font-semibold no-underline" href={photoUrl(viewer.originalFileId)} target="_blank" rel="noopener">{t('defects.original')}</a> : null}
+              {viewer.originalFileId ? <a className="inline-flex min-h-10 items-center rounded-xl border border-line px-3.5 font-semibold no-underline" href={photoUrl(viewer.originalFileId)} target="_blank" rel="noopener">{t('defects.original')}</a> : null}
               <Button variant="danger" onClick={() => { setRmPhoto(viewer); setViewer(null); }}>{t('defects.removePhoto')}</Button>
               <Button onClick={() => setViewer(null)}>{t('common.close')}</Button>
             </DialogActions>

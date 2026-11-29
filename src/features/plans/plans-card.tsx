@@ -20,7 +20,7 @@ export function PlansCard({ plans, floors }: { plans: PlanRow[]; floors: { id: s
   return (
     <Card>
       <CardHead title={`🗺 ${t('plans.title')}`}>
-        <label className="inline-flex min-h-8 cursor-pointer items-center rounded-md border border-line bg-card px-2.5 text-sm font-semibold hover:bg-bg">
+        <label className="inline-flex min-h-8 cursor-pointer items-center rounded-xl border border-line bg-card px-2.5 text-sm font-semibold hover:bg-hover">
           {t('plans.import')}<input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const fd = new FormData(); fd.append('file', f); imp.run(fd); }} />
         </label>
       </CardHead>

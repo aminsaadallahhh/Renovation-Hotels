@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, Empty, PageHead } from '@/components/ui/card';
+import { Segmented } from '@/components/ui/segmented';
 import { Input, Select } from '@/components/ui/field';
 import { Pill, PriorityPill, StatusPill } from '@/components/ui/pill';
 import { PRIORITIES, ROOM_STATUSES } from '@/domain/labels';
@@ -72,12 +73,10 @@ export function RoomsBrowser({ rooms: allRooms, floors, lists, lots, unassigned,
   return (
     <>
       <PageHead title={t('rooms.title')}>
-        <div className="flex">
-          {(['grille', 'liste'] as const).map((m, i) => (
-            <Button key={m} variant={mode === m ? 'primary' : 'default'} className={i === 0 ? 'rounded-r-none' : 'rounded-l-none'}
-              onClick={() => { setMode(m); store.set('roomsView', m); }}>{t(m === 'grille' ? 'rooms.grid' : 'rooms.list')}</Button>
-          ))}
-        </div>
+        <Segmented items={(['grille', 'liste'] as const).map((m) => ({
+          key: m, label: t(m === 'grille' ? 'rooms.grid' : 'rooms.list'), active: mode === m,
+          onClick: () => { setMode(m); store.set('roomsView', m); },
+        }))} />
         {perms.editor ? <Button variant={selecting ? 'primary' : 'default'} onClick={() => { setSelecting((s) => !s); setSelected(new Set()); }}>{selecting ? t('bulk.stop') : t('bulk.select')}</Button> : null}
         {perms.admin ? (
           <>
@@ -88,17 +87,21 @@ export function RoomsBrowser({ rooms: allRooms, floors, lists, lots, unassigned,
         ) : null}
       </PageHead>
 
-      <div className="mb-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {(['', ...ROOM_STATUSES] as const).map((s) => (
           <button key={s} type="button" onClick={() => set('status', s)}
-            className={cn('rounded-card border bg-card px-3 py-2 text-left', s && `st-${s}`, f.status === s ? 'border-ink ring-2 ring-ink' : 'border-line', s && 'border-l-4 border-l-[var(--st)]')}>
-            <div className="text-2xl font-bold tabular-nums">{s ? rooms.filter((r) => r.status === s).length : rooms.length}</div>
-            <div className="text-xs text-ink-2">{s ? t(`roomStatuses.${s}`) : t('rooms.total')}</div>
+            className={cn('press rounded-card border bg-card px-4 py-3.5 text-left', s && `st-${s}`,
+              f.status === s ? 'border-primary shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-primary)_20%,transparent)]' : 'border-line hover:border-ink-3')}>
+            <div className="flex items-center gap-2">
+              {s ? <span className="size-2 rounded-full bg-[var(--st)]" /> : null}
+              <span className="text-[28px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{s ? rooms.filter((r) => r.status === s).length : rooms.length}</span>
+            </div>
+            <div className="mt-1.5 text-[13px] text-ink-2">{s ? t(`roomStatuses.${s}`) : t('rooms.total')}</div>
           </button>
         ))}
       </div>
 
-      <div className="mb-2 grid grid-cols-2 gap-2 md:grid-cols-4">
+      <div className="mb-3 grid grid-cols-2 gap-2.5 rounded-card border border-line bg-card p-3 md:grid-cols-4">
         <Select aria-label={t('lots.filter')} value={lotF} onChange={(e) => { setLotF(e.target.value); store.set('roomsLot', e.target.value); setSelected(new Set()); }}>
           <option value="actif">{t('lots.fActive')}</option><option value="all">{t('lots.fAll')}</option>
           {lots.map((n) => <option key={n} value={n}>{t('lots.lotN', { n })}</option>)}
@@ -115,10 +118,10 @@ export function RoomsBrowser({ rooms: allRooms, floors, lists, lots, unassigned,
           </Button>
         ))}
       </div>
-      <p className="text-sm text-ink-2">{t('marks.hint')}</p>
+      <p className="mb-4 text-[13px] text-ink-3">{t('marks.hint')}</p>
 
       {selecting ? (
-        <div className="sticky top-14 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-card border border-ink bg-card p-2 shadow md:top-2">
+        <div className="glass sticky top-16 z-10 mb-4 flex flex-wrap items-center gap-2 rounded-full border border-line px-3 py-2 shadow-[var(--shadow-float)] md:top-3">
           <b className="mr-2">{t('bulk.count', { n: selected.size })}</b>
           <Button size="sm" onClick={() => setSelected(new Set(visible.filter((r) => !r.livreeAt).map((r) => r.id)))}>{t('bulk.all')}</Button>
           <Button size="sm" onClick={() => setSelected(new Set())}>{t('bulk.none')}</Button>
@@ -132,18 +135,18 @@ export function RoomsBrowser({ rooms: allRooms, floors, lists, lots, unassigned,
       {!visible.length ? <Empty>{t('rooms.empty')}</Empty> : mode === 'grille' ? (
         floors.map((fl) => ({ fl, items: visible.filter((r) => r.floorId === fl.id) })).filter((g) => g.items.length).map((g) => (
           <section key={g.fl.id} className="mb-5">
-            <h3 className="mt-4">{g.fl.name} <span className="text-sm font-normal text-ink-2">· {t('rooms.count', { n: g.items.length })}</span></h3>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2.5">
+            <h3 className="mt-6 mb-3 text-[17px]">{g.fl.name} <span className="text-sm font-normal text-ink-2">· {t('rooms.count', { n: g.items.length })}</span></h3>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
               {g.items.map((r) => {
                 // A room we could not get into: nothing was surveyed or inspected there — only number, type, block, « Fermée ».
                 const closed = marks.get(r.id) === 'fermee';
                 return (
                 <Link key={r.id} href={`/chambres/${r.id}`} data-room={r.id} data-room-number={r.number}
                   onClick={(e) => { if (selecting) { e.preventDefault(); toggle(r); } }}
-                  className={cn(`st-${r.livreeAt ? 'livree' : r.status}`, 'relative flex flex-col items-start gap-1 rounded-card border border-line border-l-4 bg-card p-3 text-ink no-underline select-none hover:shadow',
-                    closed ? 'border-l-bad' : 'border-l-[var(--st)]', selected.has(r.id) && 'ring-2 ring-info')}>
-                  {selecting ? <span className={cn('absolute top-2 right-2 grid size-6 place-items-center rounded border', selected.has(r.id) ? 'border-info bg-info text-white' : 'border-line')}>{selected.has(r.id) ? '✓' : ''}</span> : null}
-                  <span className="text-xl leading-none font-bold">{r.number}</span>
+                  className={cn(`st-${r.livreeAt ? 'livree' : r.status}`, 'press relative flex flex-col items-start gap-1.5 rounded-card border border-line bg-card p-4 text-ink no-underline select-none hover:no-underline hover:-translate-y-0.5 hover:shadow-[var(--shadow-float)]',
+                    selected.has(r.id) && 'border-primary shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-primary)_22%,transparent)]')}>
+                  {selecting ? <span className={cn('absolute top-3 right-3 grid size-6 place-items-center rounded-full border text-xs', selected.has(r.id) ? 'border-primary bg-primary text-on-primary' : 'border-line')}>{selected.has(r.id) ? '✓' : ''}</span> : null}
+                  <span className="flex items-center gap-2"><span className={cn('size-2 rounded-full', closed ? 'bg-bad' : 'bg-[var(--st)]')} /><span className="text-[22px] leading-none font-semibold tracking-[-0.02em]">{r.number}</span></span>
                   <span className="text-xs text-ink-2">{r.typeLabel || t(`roomTypes.${r.type}`)}</span>
                   {closed ? (
                     <>
@@ -170,12 +173,12 @@ export function RoomsBrowser({ rooms: allRooms, floors, lists, lots, unassigned,
       ) : (
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-sm">
-            <thead className="bg-bg text-left text-xs text-ink-2">
+            <thead className="bg-sunken text-left text-xs text-ink-2">
               <tr>{selecting ? <th className="p-2" /> : null}{['number', 'floor', 'type', 'priority', 'status', 'lastInspection'].map((k) => <th key={k} className="p-2.5">{t(`rooms.${k}`)}</th>)}</tr>
             </thead>
             <tbody>
               {visible.map((r) => (
-                <tr key={r.id} data-room={r.id} data-room-number={r.number} className={cn('cursor-pointer border-t border-line-2 hover:bg-bg', selected.has(r.id) && 'bg-info-bg')}
+                <tr key={r.id} data-room={r.id} data-room-number={r.number} className={cn('cursor-pointer border-t border-line-2 hover:bg-hover', selected.has(r.id) && 'bg-info-bg')}
                   onClick={() => (selecting ? toggle(r) : router.push(`/chambres/${r.id}`))}>
                   {selecting ? <td className="p-2"><input type="checkbox" readOnly checked={selected.has(r.id)} aria-label={r.number} /></td> : null}
                   <td className="p-2.5"><b>{r.number}</b> <LotBadge r={r} /></td>

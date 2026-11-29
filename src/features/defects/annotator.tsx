@@ -84,7 +84,7 @@ export function Annotator({ defectId, photo, onClose, onSaved }: { defectId: str
         ))}
         <Button size="sm" onClick={() => setShapes((s) => s.slice(0, -1))}>↶ {t('annot.undo')}</Button>
       </div>
-      <canvas ref={cv} className="max-h-[65vh] w-full touch-none rounded-md object-contain"
+      <canvas ref={cv} className="max-h-[65vh] w-full touch-none rounded-xl object-contain"
         onPointerDown={(e) => {
           const [x, y] = pos(e);
           if (tool === 'text') { setTextAt([x, y]); return; }
@@ -106,7 +106,7 @@ export function Annotator({ defectId, photo, onClose, onSaved }: { defectId: str
           if (v) setShapes((l) => [...l, { type: 'text', color, x0: textAt[0], y0: textAt[1], text: v }]);
           setTextAt(null);
         }}>
-          <input name="text" maxLength={60} autoFocus placeholder={t('annot.textPh')} className="min-h-10 flex-1 rounded-md border border-line px-3" />
+          <input name="text" maxLength={60} autoFocus placeholder={t('annot.textPh')} className="min-h-10 flex-1 rounded-xl border border-line px-3" />
           <Button variant="primary" type="submit">OK</Button>
         </form>
       ) : null}

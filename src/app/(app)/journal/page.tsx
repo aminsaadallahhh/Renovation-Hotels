@@ -27,7 +27,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       </PageHead>
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-bg text-left text-xs text-ink-2"><tr>
+          <thead className="bg-sunken text-left text-xs text-ink-2"><tr>
             <th className="p-2.5">{t('audit.when')}</th><th className="p-2.5">{t('audit.who')}</th><th className="p-2.5">{t('audit.what')}</th>
             <th className="p-2.5">{t('audit.object')}</th><th className="p-2.5">{t('audit.detail')}</th>
           </tr></thead>

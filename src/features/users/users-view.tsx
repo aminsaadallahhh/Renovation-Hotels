@@ -26,7 +26,7 @@ function UserDialog({ user, open, onClose, roles, floors, hotels, tradeList, cur
     return (
       <Dialog open={open} onClose={onClose} title={t('users.add')}>
         <Note tone="ok">{t('users.created')}</Note>
-        <p className="text-lg"><b>{created}</b> · <code className="rounded bg-bg px-2 py-1">{password}</code></p>
+        <p className="text-lg"><b>{created}</b> · <code className="rounded bg-sunken px-2 py-1">{password}</code></p>
         <DialogActions><Button variant="primary" onClick={onClose}>{t('common.close')}</Button></DialogActions>
       </Dialog>
     );
@@ -63,7 +63,7 @@ function UserDialog({ user, open, onClose, roles, floors, hotels, tradeList, cur
           <Field label={t('users.active')}><Select name="active" defaultValue={user.active ? '1' : '0'}><option value="1">{t('users.active')}</option><option value="0">{t('users.inactive')}</option></Select></Field>
         )}
         {role === 'ouvrier' ? (
-          <fieldset className="mb-3 rounded-md border border-line p-3">
+          <fieldset className="mb-3 rounded-xl border border-line p-3">
             <legend className="px-1 text-sm font-semibold">{t('users.workerInfo')}</legend>
             <div className="grid gap-x-3 sm:grid-cols-3">
               <Field label={t('users.trade')} required><Select name="trade_code" defaultValue={user?.tradeCode ?? ''} required><option value="">—</option>{tradeList.map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</Select></Field>
@@ -73,14 +73,14 @@ function UserDialog({ user, open, onClose, roles, floors, hotels, tradeList, cur
           </fieldset>
         ) : null}
         {role === 'chef_chantier' ? (
-          <fieldset className="mb-3 rounded-md border border-line p-3">
+          <fieldset className="mb-3 rounded-xl border border-line p-3">
             <legend className="px-1 text-sm font-semibold">{t('users.zones')}</legend>
             <Check label={t('users.allZones')} checked={allZones} onChange={(e) => setAllZones(e.target.checked)} />
             {!allZones ? <div className="grid gap-x-3 sm:grid-cols-3">{floors.map((f) => <Check key={f.id} name="zones" value={f.id} defaultChecked={user?.zones?.includes(f.id)} label={f.name} className="mb-1.5" />)}</div> : null}
           </fieldset>
         ) : null}
         {hotels.length > 1 && role !== 'admin' ? (
-          <fieldset className="mb-3 rounded-md border border-line p-3">
+          <fieldset className="mb-3 rounded-xl border border-line p-3">
             <legend className="px-1 text-sm font-semibold">{t('hotels.access')}</legend>
             {hotels.map((h) => <Check key={h.id} name="projects" value={h.id} defaultChecked={user ? user.projects.includes(h.id) : h.id === currentHotel} label={h.name} className="mb-1.5" />)}
           </fieldset>
@@ -99,7 +99,7 @@ function ResetDialog({ user, onClose }: { user: UserRow | null; onClose: () => v
       {user ? (
         <>
           <p>{t('users.resetText', { name: user.name })}</p>
-          <p className="text-lg"><code className="rounded bg-bg px-2 py-1">{password}</code></p>
+          <p className="text-lg"><code className="rounded bg-sunken px-2 py-1">{password}</code></p>
           <FormError error={run.error} />
           <DialogActions><Button variant="primary" disabled={run.pending} onClick={async () => { if (await run.run(user.id, password)) onClose(); }}>{t('common.confirm')}</Button><Button onClick={onClose}>{t('common.cancel')}</Button></DialogActions>
         </>
@@ -121,7 +121,7 @@ export function UsersView({ users, all, hotelName, roles, floors, hotels, tradeL
       </PageHead>
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-bg text-left text-xs text-ink-2"><tr><th className="p-2.5">{t('users.name')}</th><th className="p-2.5">{t('users.phone')}</th><th className="p-2.5">{t('users.role')}</th><th className="p-2.5" /><th className="p-2.5" /></tr></thead>
+          <thead className="bg-sunken text-left text-xs text-ink-2"><tr><th className="p-2.5">{t('users.name')}</th><th className="p-2.5">{t('users.phone')}</th><th className="p-2.5">{t('users.role')}</th><th className="p-2.5" /><th className="p-2.5" /></tr></thead>
           <tbody>
             {users.map((u) => (
               <tr key={u.id} className={`border-t border-line-2 ${u.active ? '' : 'opacity-60'}`}>

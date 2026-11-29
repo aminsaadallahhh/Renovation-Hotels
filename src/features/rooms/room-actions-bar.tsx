@@ -63,7 +63,7 @@ function CopyDialog({ open, onClose, roomId, number, typeLabel, survey }: { open
         <Check checked={withType} onChange={(e) => setWithType(e.target.checked)} label={<>{t('rooms.type')} : <b>{typeLabel}</b></>} />
         <div className="grid gap-3 sm:grid-cols-2">
           {sections.map((s) => (
-            <fieldset key={s.title} className="rounded-md border border-line p-3">
+            <fieldset key={s.title} className="rounded-xl border border-line p-3">
               <legend className="px-1 text-sm font-semibold">{s.title}</legend>
               {s.fields.map((f) => (
                 <Check key={f.key} className="mb-1.5 text-sm" checked={fields.has(f.key)}
@@ -75,7 +75,7 @@ function CopyDialog({ open, onClose, roomId, number, typeLabel, survey }: { open
         </div>
         <p className="mt-2 text-sm text-ink-2">{t('copy.never')}</p>
         {preview ? (
-          <p className="rounded-md bg-info-bg p-2 text-sm">
+          <p className="rounded-xl bg-info-bg p-2 text-sm">
             {t('copy.preview', { n: preview.count, list: preview.numbers.slice(0, 30).join(', ') + (preview.numbers.length > 30 ? '…' : '') })}
             {preview.unknown.length ? ` ${t('copy.unknown', { list: preview.unknown.join(', ') })}` : ''}
           </p>

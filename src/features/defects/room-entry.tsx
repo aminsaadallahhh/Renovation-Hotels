@@ -91,11 +91,11 @@ export function RoomEntry({ room, survey, defects, types, canEditRoom, canVerify
     if (f.type === 'count') {
       const n = countOf(f);
       return (
-        <div key={f.key} className={cn('flex overflow-hidden rounded-md border', n ? 'border-ink' : 'border-line')}>
-          <button type="button" onClick={() => setField(f.key, n + 1)} className={cn('flex min-h-11 flex-1 items-center justify-between gap-2 px-3 text-left text-sm font-semibold', n ? 'bg-ink text-white' : 'bg-card hover:bg-bg')}>
+        <div key={f.key} className={cn('flex overflow-hidden rounded-xl border', n ? 'border-primary' : 'border-line')}>
+          <button type="button" onClick={() => setField(f.key, n + 1)} className={cn('flex min-h-11 flex-1 items-center justify-between gap-2 px-3 text-left text-sm font-semibold', n ? 'bg-primary text-on-primary' : 'bg-card hover:bg-hover')}>
             <span>＋ {f.label}</span><b className="text-base tabular-nums">{n}</b>
           </button>
-          <button type="button" aria-label={`${t('entry.minus')} ${f.label}`} onClick={() => setField(f.key, Math.max(0, n - 1))} className="w-11 border-l border-line bg-card text-lg font-bold hover:bg-bg">−</button>
+          <button type="button" aria-label={`${t('entry.minus')} ${f.label}`} onClick={() => setField(f.key, Math.max(0, n - 1))} className="w-11 border-l border-line bg-card text-lg font-bold hover:bg-hover">−</button>
         </div>
       );
     }
@@ -134,17 +134,17 @@ export function RoomEntry({ room, survey, defects, types, canEditRoom, canVerify
 
   return (
     <div>
-      <nav className="no-print sticky top-12 z-10 -mx-1 mb-3 flex gap-1.5 overflow-x-auto bg-bg px-1 py-2 text-sm md:top-0">
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink font-bold text-white">1</span>
-        {CHAR_GROUPS.map((g, i) => <a key={g.title} href={`#c-${i}`} className="shrink-0 rounded-full border border-line bg-card px-3 py-1 text-ink no-underline">{g.icon} {g.title}</a>)}
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink font-bold text-white">2</span>
-        {STATE_SECS.map((s) => <a key={s.title} href={`#rub-${s.i}`} className="shrink-0 rounded-full border border-line bg-card px-3 py-1 text-ink no-underline">{s.icon} {s.title}</a>)}
+      <nav className="glass no-print sticky top-14 z-10 mb-4 flex gap-1.5 overflow-x-auto rounded-full border border-line px-2 py-2 text-sm shadow-[var(--shadow-float)] md:top-3">
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary font-semibold text-on-primary">1</span>
+        {CHAR_GROUPS.map((g, i) => <a key={g.title} href={`#c-${i}`} className="press shrink-0 rounded-full bg-sunken px-3.5 py-1.5 text-[13px] font-medium text-ink no-underline hover:no-underline hover:bg-hover">{g.icon} {g.title}</a>)}
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary font-semibold text-on-primary">2</span>
+        {STATE_SECS.map((s) => <a key={s.title} href={`#rub-${s.i}`} className="press shrink-0 rounded-full bg-sunken px-3.5 py-1.5 text-[13px] font-medium text-ink no-underline hover:no-underline hover:bg-hover">{s.icon} {s.title}</a>)}
       </nav>
 
       <h2 className="mt-2">{t('entry.partChar')}</h2>
       <p className="text-sm text-ink-2">{t('entry.partCharHint')}</p>
       {CHAR_GROUPS.map((g, i) => (
-        <section key={g.title} id={`c-${i}`} className="mb-3 scroll-mt-24 rounded-card border border-line bg-card p-4">
+        <section key={g.title} id={`c-${i}`} className="mb-3 scroll-mt-28 rounded-card border border-line bg-card p-6">
           <h3><span className="mr-1">{g.icon}</span> {g.title}</h3>
           {g.identity ? (
             <>
@@ -162,7 +162,7 @@ export function RoomEntry({ room, survey, defects, types, canEditRoom, canVerify
       {STATE_SECS.map((sec) => {
         const mine = open.filter((d) => sec.categories.includes(d.categoryCode));
         return (
-          <section key={sec.title} id={`rub-${sec.i}`} className="mb-3 scroll-mt-24 rounded-card border border-line bg-card p-4">
+          <section key={sec.title} id={`rub-${sec.i}`} className="mb-3 scroll-mt-28 rounded-card border border-line bg-card p-6">
             <h3><span className="mr-1">{sec.icon}</span> {sec.title} {mine.length ? <small className="font-normal text-ink-2">· {t('defects.nOpen', { n: mine.length })}</small> : null}</h3>
             {sec.fields.length ? fieldsBlock(sec.fields) : null}
             {sec.categories.length ? (

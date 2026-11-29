@@ -17,14 +17,14 @@ export default async function ReportsPage() {
     <>
       <PageHead title={t('reports.title')} subtitle={t('reports.intro')} />
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {kpis.map(([v, l]) => <div key={l} className="rounded-card border border-line bg-card px-4 py-3"><div className="text-3xl font-bold tabular-nums">{v}</div><div className="text-sm text-ink-2">{l}</div></div>)}
+        {kpis.map(([v, l]) => <div key={l} className="rounded-card border border-line bg-card p-5"><div className="text-[34px] leading-none font-semibold tracking-[-0.03em] tabular-nums">{v}</div><div className="mt-1.5 text-sm text-ink-2">{l}</div></div>)}
       </div>
       <Card>
         <h2>{t('reports.byTrade')}</h2>
         <p className="text-sm text-ink-2">{t('reports.byTradeHint')}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {d.trades.map((tr) => (
-            <Link key={tr.code} href={`/rapports/metier/${tr.code}`} className="flex flex-col rounded-md border border-line-2 p-3 text-ink no-underline hover:border-line hover:bg-bg">
+            <Link key={tr.code} href={`/rapports/metier/${tr.code}`} className="flex flex-col rounded-xl border border-line-2 p-3 text-ink no-underline hover:border-line hover:bg-hover">
               <b className="text-sm">{tr.label}</b><span className="text-2xl font-bold">{tr.open}</span><span className="text-xs text-ink-2">{t('reports.openIn', { n: tr.rooms })}</span>
             </Link>
           ))}

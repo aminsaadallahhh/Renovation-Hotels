@@ -2,19 +2,20 @@ import type { ReactNode } from 'react';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
+// Soft status pills: tinted background + coloured text, no borders (work in light and dark).
 const TONES = {
-  grey: 'bg-[#f6f8fa] text-ink-2 border-line',
-  info: 'bg-info-bg text-info border-[#b6e3ff]',
-  ok: 'bg-ok-bg text-ok border-[#aceebb]',
-  warn: 'bg-warn-bg text-warn border-[#eac54f]',
-  bad: 'bg-bad-bg text-bad border-[#ffcecb]',
-  accent: 'bg-accent-bg text-accent border-[#ffd8b5]',
-  purple: 'bg-purple-bg text-purple border-[#e9d5ff]',
+  grey: 'bg-sunken text-ink-2',
+  info: 'bg-info-bg text-info',
+  ok: 'bg-ok-bg text-ok',
+  warn: 'bg-warn-bg text-warn',
+  bad: 'bg-bad-bg text-bad',
+  accent: 'bg-accent-bg text-accent',
+  purple: 'bg-purple-bg text-purple',
 } as const;
 export type Tone = keyof typeof TONES;
 
 export function Pill({ tone = 'grey', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap', TONES[tone], className)}>{children}</span>;
+  return <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap', TONES[tone], className)}>{children}</span>;
 }
 
 const STATUS_TONE: Record<string, Tone> = { non_inspectee: 'grey', inspectee: 'info', en_renovation: 'accent', attente_inspection_finale: 'purple', prete_remise: 'ok' };
@@ -34,8 +35,8 @@ export function Progress({ value, max = 100, tone }: { value: number; max?: numb
 
 export function BarRow({ label, value, max, right, tone }: { label: ReactNode; value: number; max: number; right: ReactNode; tone?: 'ok' | 'info' | 'accent' | 'bad' | 'purple' }) {
   return (
-    <div className="grid grid-cols-[140px_minmax(0,1fr)_70px] items-center gap-3 py-1.5">
-      <div className="truncate">{label}</div>
+    <div className="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)_72px] items-center gap-4 py-2">
+      <div className="truncate text-[14px]">{label}</div>
       <Progress value={value} max={max} tone={tone} />
       <span className="text-right text-[13px] tabular-nums text-ink-2 whitespace-nowrap">{right}</span>
     </div>

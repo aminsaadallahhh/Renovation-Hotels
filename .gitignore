@@ -47,3 +47,4 @@ next-env.d.ts
 
 # local editor / tool settings
 /.claude/
+/skills-lock.json

@@ -77,7 +77,7 @@ export function StructureView({ floors, rooms, lists, admin, plans }: { floors: 
               {list.length ? list.map((r) => (
                 <Link key={r.id} href={`/chambres/${r.id}`} data-room={r.id} data-room-number={r.number}
                   title={marks.get(r.id) === 'fermee' ? t('rooms.closed') : r.livreeAt ? t('lots.deliveredOn', { d: fmtDate(r.livreeAt, false), n: r.lot }) : t(`roomStatuses.${r.status}`)}
-                  className={cn(marks.get(r.id) === 'fermee' ? '[--st:var(--color-bad)] [--st-bg:var(--color-bad-bg)] text-bad' : `st-${r.livreeAt ? 'livree' : r.status}`, 'min-w-14 rounded-md border-2 border-[var(--st)] bg-[var(--st-bg)] px-2.5 py-1.5 text-center text-sm font-bold text-ink no-underline select-none hover:brightness-95')}>
+                  className={cn(marks.get(r.id) === 'fermee' ? '[--st:var(--color-bad)] [--st-bg:var(--color-bad-bg)] text-bad' : `st-${r.livreeAt ? 'livree' : r.status}`, 'min-w-14 rounded-xl border-2 border-[var(--st)] bg-[var(--st-bg)] px-2.5 py-1.5 text-center text-sm font-bold text-ink no-underline select-none hover:brightness-95')}>
                   {r.livreeAt ? '✓ ' : ''}{r.number}
                 </Link>
               )) : <span className="text-sm text-ink-2">{t('common.none')}</span>}

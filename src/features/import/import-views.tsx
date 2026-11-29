@@ -99,7 +99,7 @@ export function GenerateView({ floors, lists, lots }: { floors: { id: string; na
             {groups.map((g) => (
               <div key={g.name}>
                 <h3 className="mt-3">{g.name} <span className="text-sm font-normal text-ink-2">· {t('rooms.count', { n: g.items.length })}</span></h3>
-                <div className="flex flex-wrap gap-1.5">{g.items.map((r) => <span key={r.number} className="rounded-md border border-line bg-bg px-2 py-1 text-sm font-semibold">{r.number}</span>)}</div>
+                <div className="flex flex-wrap gap-1.5">{g.items.map((r) => <span key={r.number} className="rounded-xl border border-line bg-sunken px-2 py-1 text-sm font-semibold">{r.number}</span>)}</div>
               </div>
             ))}
             {valid.length ? <div className="mt-4"><Button variant="primary" disabled={commit.pending} onClick={() => commit.run(data.rows, lot || null, (n) => t('gen.done', { n }))}>{t('gen.create', { n: valid.length })}</Button></div> : null}
@@ -117,11 +117,11 @@ export function ImportView() {
   return (
     <>
       <PageHead title={<><Link href="/structure" className="block text-sm font-normal">← {t('nav.structure')}</Link>{t('import.title')}</>} subtitle={t('import.intro')}>
-        <a className="inline-flex min-h-10 items-center rounded-md border border-line bg-card px-3.5 font-semibold text-ink no-underline hover:bg-bg" href="/api/import/rooms/template">{t('import.template')}</a>
+        <a className="inline-flex min-h-10 items-center rounded-xl border border-line bg-card px-3.5 font-semibold text-ink no-underline hover:bg-hover" href="/api/import/rooms/template">{t('import.template')}</a>
       </PageHead>
       <Card>
         <FormError error={preview.error} />
-        <label className="inline-flex min-h-10 cursor-pointer items-center rounded-md border border-ink bg-ink px-4 font-semibold text-white">
+        <label className="inline-flex min-h-10 cursor-pointer items-center rounded-xl border border-primary bg-primary px-5 font-medium text-on-primary rounded-full">
           {preview.pending ? t('import.analysing') : t('import.choose')}
           <input type="file" accept=".xlsx,.csv" hidden onChange={async (e) => {
             const f = e.target.files?.[0]; if (!f) return;
@@ -140,7 +140,7 @@ export function ImportView() {
           {data.summary.errors ? <Note tone="warn">{t('import.fixFirst')}</Note> : null}
           <div className="max-h-[50vh] overflow-auto">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-bg text-left text-xs text-ink-2"><tr>
+              <thead className="sticky top-0 bg-sunken text-left text-xs text-ink-2"><tr>
                 <th className="p-2">{t('import.line')}</th><th className="p-2">{t('rooms.floor')}</th><th className="p-2">{t('rooms.number')}</th>
                 <th className="p-2">{t('rooms.type')}</th><th className="p-2">{t('rooms.priority')}</th><th className="p-2">{t('import.errors')}</th>
               </tr></thead>

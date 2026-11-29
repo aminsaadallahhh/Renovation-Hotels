@@ -51,7 +51,7 @@ export function HotelsCard({ hotels, last, focus }: { hotels: HotelRow[]; last: 
         <p className="text-sm text-ink-2">{t('hotels.intro')}</p>
         <div className="mb-4 grid gap-2">
           {hotels.map((p) => (
-            <div key={p.id} className={cn('flex flex-wrap items-center justify-between gap-2 rounded-md border p-3', p.current ? 'border-ink' : 'border-line', p.archived && 'opacity-70')}>
+            <div key={p.id} className={cn('flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3', p.current ? 'border-primary' : 'border-line', p.archived && 'opacity-70')}>
               <div><b>{p.name}</b><div className="text-xs text-ink-2">{t('hotels.rooms', { n: p.rooms })}{p.archived ? ` · ${t('hotels.archived')}` : ''}{p.current ? <> · <b>{t('hotels.current')}</b></> : null}</div></div>
               <div className="flex gap-2">
                 {p.current ? null : <Button size="sm" onClick={async () => { const r = await switchHotelAction(p.id); if (r.ok) { toast.success(t('hotels.switched', { h: r.data.hotelName })); router.push('/'); router.refresh(); } else toast.error(r.error); }}>{t('hotels.open')}</Button>}
@@ -146,7 +146,7 @@ export function ReferentielCard({ rules: initial, isDefault, types, blocks, floo
       {isDefault ? <Note>{t('ref.isDefault')}</Note> : null}
       <FormError error={save.error} />
       {rules.map((r, i) => (
-        <div key={i} className="mb-3 grid gap-3 rounded-md border border-line p-3 lg:grid-cols-2">
+        <div key={i} className="mb-3 grid gap-3 rounded-xl border border-line p-3 lg:grid-cols-2">
           <div>
             <b className="text-sm">{t('ref.when')}</b>
             <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -226,7 +226,7 @@ export function HebergementCard({ lots, stored }: { lots: number[]; stored: { na
   return (
     <Card>
       <CardHead title={`🏨 ${t('heb.title')}`}>
-        <label className="inline-flex min-h-8 cursor-pointer items-center rounded-md border border-line bg-card px-2.5 text-sm font-semibold hover:bg-bg">
+        <label className="inline-flex min-h-8 cursor-pointer items-center rounded-xl border border-line bg-card px-2.5 text-sm font-semibold hover:bg-hover">
           {t('heb.choose')}<input type="file" accept=".xlsx,.csv" hidden onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ''; setFile(f); run(f); }} />
         </label>
       </CardHead>
@@ -243,7 +243,7 @@ export function HebergementCard({ lots, stored }: { lots: number[]; stored: { na
         <>
           <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {([[p.matched, 'heb.matched'], [p.changing, 'heb.changing'], [p.missing.length, 'heb.missing'], [p.notInFile.length, 'heb.notInFile']] as const).map(([v, k]) => (
-              <div key={k} className="rounded-md bg-bg p-2"><b className="block text-xl">{v}</b><span className="text-xs text-ink-2">{t(k)}</span></div>
+              <div key={k} className="rounded-xl bg-sunken p-2"><b className="block text-xl">{v}</b><span className="text-xs text-ink-2">{t(k)}</span></div>
             ))}
           </div>
           {p.finished ? <p className="text-sm text-ink-2">{t('lots.hebFinished', { n: p.finished })}</p> : null}

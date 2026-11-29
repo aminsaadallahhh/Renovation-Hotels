@@ -2,16 +2,17 @@ import Link from 'next/link';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
-const base = 'inline-flex items-center justify-center gap-1.5 rounded-md border font-semibold no-underline transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap';
+// Pill buttons with instant press feedback (.press = scale 0.97 on pointer-down).
+const base = 'press inline-flex items-center justify-center gap-1.5 rounded-full border font-medium no-underline hover:no-underline cursor-pointer select-none disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap';
 const variants = {
-  default: 'border-line bg-card text-ink hover:bg-bg',
-  primary: 'border-ink bg-ink text-white hover:bg-[#32383f]',
-  danger: 'border-[#f0b8bd] bg-card text-bad hover:bg-bad-bg',
-  ghost: 'border-transparent bg-transparent text-ink hover:bg-line-2',
-  link: 'border-0 bg-transparent p-0 min-h-0 text-info font-medium hover:underline',
-  side: 'border-[#444c56] bg-side-2 text-white hover:bg-side-3',
+  default: 'border-line bg-card text-ink hover:bg-hover',
+  primary: 'border-transparent bg-primary text-on-primary hover:bg-primary-hover',
+  danger: 'border-transparent bg-bad-bg text-bad hover:brightness-95',
+  ghost: 'border-transparent bg-transparent text-ink hover:bg-hover',
+  link: 'border-0 bg-transparent p-0 min-h-0 text-primary hover:underline',
+  side: 'border-line bg-card text-ink hover:bg-hover',
 };
-const sizes = { md: 'min-h-10 px-3.5 py-2', sm: 'min-h-8 px-2.5 py-1 text-sm', lg: 'min-h-12 px-5 py-3 text-base' };
+const sizes = { md: 'min-h-10 px-[18px] py-2 text-[15px]', sm: 'min-h-8 px-3.5 py-1 text-[13px]', lg: 'min-h-12 px-6 py-3 text-[17px]' };
 
 export type ButtonProps = ComponentProps<'button'> & { variant?: keyof typeof variants; size?: keyof typeof sizes };
 
