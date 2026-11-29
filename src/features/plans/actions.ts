@@ -153,10 +153,13 @@ export async function setPlanBackgroundAction(id: string, form: FormData) {
     if (!plan) throw notFound('Plan introuvable');
     const file = form.get('photo');
     if (!(file instanceof File) || !file.size) throw bad('Photo vide');
-    const fileId = await storeFile(ctx.db, ctx.user.id, Buffer.from(await file.arrayBuffer()));
-    await ctx.db.update(floorPlans).set({ bgFileId: fileId, updatedAt: new Date() }).where(eq(floorPlans.id, plan.id));
-    await log(ctx.db, ctx, 'update', 'floor_plan', plan.id, null, { background: fileId });
-    return { fileId };
+    const buf = Buffer.from(await file.arrayBuffer());
+    return ctx.db.transaction(async (tx) => {
+      const fileId = await storeFile(tx, ctx.user.id, buf);
+      await tx.update(floorPlans).set({ bgFileId: fileId, updatedAt: new Date() }).where(eq(floorPlans.id, plan.id));
+      await log(tx, ctx, 'update', 'floor_plan', plan.id, null, { background: fileId });
+      return { fileId };
+    });
   });
 }
 

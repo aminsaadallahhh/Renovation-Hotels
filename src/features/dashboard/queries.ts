@@ -1,6 +1,7 @@
 import 'server-only';
 import { and, count, desc, eq, gte, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
 import { ROOM_STATUSES } from '@/domain/labels';
+import { localDay } from '@/lib/utils';
 import { hasPerm, type Ctx } from '@/server/context';
 import { activityLogs, defects, floors, roomInspections, rooms, trades, users, type Project } from '@/server/db/schema';
 
@@ -21,29 +22,36 @@ export async function dashboardData(ctx: Ctx & { project: Project }, lotQ: strin
   const inScope = (floorId: string) => scope === null || scope.includes(floorId);
   const inLot = lotFilter(lotQ) as (r: { livreeAt: Date | null; lot: number | null }) => boolean;
 
-  const all = await db.select({ id: rooms.id, status: rooms.status, priority: rooms.priority, floorId: rooms.floorId, floorName: floors.name, level: floors.level, lot: rooms.lot, livreeAt: rooms.livreeAt })
+  const all = await db.select({ id: rooms.id, status: rooms.status, priority: rooms.priority, floorId: rooms.floorId, floorName: floors.name, level: floors.level, lot: rooms.lot, livreeAt: rooms.livreeAt, pasOuverte: rooms.pasOuverte })
     .from(rooms).innerJoin(floors, eq(floors.id, rooms.floorId)).where(and(eq(rooms.projectId, p.id), isNull(rooms.archivedAt)));
   const list = all.filter((r) => inScope(r.floorId) && inLot(r));
   const byStatus: Record<string, number> = Object.fromEntries(ROOM_STATUSES.map((s) => [s, 0]));
   const byFloor = new Map<string, { id: string; name: string; level: number; total: number; inspected: number }>();
+  // Rooms we could not get into (« Pas pu ouvrir ») were never inspected: counted apart, never as « Inspectée ».
+  let closed = 0;
   for (const r of list) {
-    byStatus[r.status] = (byStatus[r.status] || 0) + 1;
     const f = byFloor.get(r.floorId) || { id: r.floorId, name: r.floorName, level: r.level, total: 0, inspected: 0 };
-    f.total++; if (r.status !== 'non_inspectee') f.inspected++;
+    f.total++;
+    if (r.pasOuverte) closed++;
+    else {
+      byStatus[r.status] = (byStatus[r.status] || 0) + 1;
+      if (r.status !== 'non_inspectee') f.inspected++;
+    }
     byFloor.set(r.floorId, f);
   }
 
-  // Inspections of the last 7 days, per day.
+  // Inspections of the last 7 days, per calendar day in Tunisia time (not UTC).
   const days: string[] = [];
-  for (let i = 6; i >= 0; i--) days.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
-  const since = new Date(`${days[0]}T00:00:00Z`);
+  for (let i = 6; i >= 0; i--) days.push(localDay(Date.now() - i * 864e5));
+  // Midnight Tunisia time (UTC+1 all year, no daylight saving) of the first day of the chart.
+  const since = new Date(`${days[0]}T00:00:00+01:00`);
   const weekly: Record<string, number> = Object.fromEntries(days.map((d) => [d, 0]));
   if (user.role !== 'client') {
     const visible = new Set(all.filter((r) => inScope(r.floorId)).map((r) => r.id));
     const insp = await db.select({ roomId: roomInspections.roomId, createdAt: roomInspections.createdAt }).from(roomInspections)
       .innerJoin(rooms, eq(rooms.id, roomInspections.roomId)).where(and(eq(rooms.projectId, p.id), gte(roomInspections.createdAt, since)));
     for (const i of insp) {
-      const d = i.createdAt.toISOString().slice(0, 10);
+      const d = localDay(i.createdAt);
       if (visible.has(i.roomId) && weekly[d] !== undefined) weekly[d]++;
     }
   }
@@ -98,7 +106,7 @@ export async function dashboardData(ctx: Ctx & { project: Project }, lotQ: strin
     weekly: days.map((d) => ({ date: d, inspections: weekly[d] })),
     recent, activityWeek, schedule,
     rooms: {
-      total: list.length, inspected: list.length - byStatus.non_inspectee, notInspected: byStatus.non_inspectee,
+      total: list.length, inspected: list.length - byStatus.non_inspectee - closed, notInspected: byStatus.non_inspectee, closed,
       underRenovation: byStatus.en_renovation, completed: byStatus.prete_remise, byStatus,
       critical: list.filter((r) => r.priority === 'critique').length,
     },

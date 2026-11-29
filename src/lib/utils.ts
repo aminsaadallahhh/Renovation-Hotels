@@ -6,12 +6,28 @@ export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
 export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
+/**
+ * The site's time zone. Servers (Vercel) run in UTC: every date shown is converted to Tunisia time,
+ * so « Établi le… », history and day boundaries match the clock on site.
+ */
+export const TIME_ZONE = 'Africa/Tunis';
+
 export function fmtDate(v: Date | string | null | undefined, withTime = true) {
   if (!v) return '';
+  // A plain date (« 2026-11-27 », project start/end) is a calendar day: never shift it.
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+    const [y, m, d] = v.split('-');
+    return `${d}/${m}/${y}`;
+  }
   const d = typeof v === 'string' ? new Date(v) : v;
   return d.toLocaleString('fr-FR', withTime
-    ? { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }
-    : { day: '2-digit', month: '2-digit', year: 'numeric' });
+    ? { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE }
+    : { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: TIME_ZONE });
+}
+
+/** Calendar day (YYYY-MM-DD) of a moment, in Tunisia time. */
+export function localDay(v: Date | number) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(v);
 }
 
 export function timeAgo(v: Date | string) {

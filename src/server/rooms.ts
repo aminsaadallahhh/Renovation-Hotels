@@ -123,6 +123,9 @@ async function withPhotos<T extends { id: string }>(q: Q, list: T[]) {
 
 /** Next reference of a defect in a room: D-<room>-001, D-<room>-002… */
 export async function nextDefectRef(q: Q, room: Room) {
+  // Must run inside a transaction: the per-room lock (released at commit) makes two simultaneous additions
+  // in the same room take turns, so they can never compute the same reference.
+  await q.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`defect-ref:${room.id}`}))`);
   const [{ n }] = await q.select({ n: count() }).from(defects).where(eq(defects.roomId, room.id));
   return `D-${room.number}-${String(n + 1).padStart(3, '0')}`;
 }

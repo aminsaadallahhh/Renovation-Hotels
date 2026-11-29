@@ -4,7 +4,7 @@ import { hasPerm, pageCtx } from '@/server/context';
 
 export const metadata = { title: 'Chambres' };
 
-type SP = { etage?: string; statut?: string; priorite?: string; tranche?: string; selection?: string; ajouter?: string };
+type SP = { etage?: string; statut?: string; priorite?: string; tranche?: string; selection?: string; ajouter?: string; ferme?: string };
 
 export default async function RoomsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const ctx = await pageCtx('view_structure');
@@ -18,7 +18,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
       lots={lots.lots.map((x) => x.lot).sort((a, b) => a - b)}
       unassigned={lots.unassigned}
       perms={{ admin: hasPerm(ctx, 'manage_structure'), editor: hasPerm(ctx, 'edit_rooms'), verify: hasPerm(ctx, 'verify_work') }}
-      initial={{ floor: sp.etage, status: sp.statut, priority: sp.priorite, lot: sp.tranche, selection: !!sp.selection, add: !!sp.ajouter }}
+      initial={{ floor: sp.etage, status: sp.statut, priority: sp.priorite, lot: sp.tranche, selection: !!sp.selection, add: !!sp.ajouter, closed: !!sp.ferme }}
     />
   );
 }

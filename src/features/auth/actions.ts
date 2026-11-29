@@ -1,5 +1,6 @@
 'use server';
 import { count, eq } from 'drizzle-orm';
+import { headers } from 'next/headers';
 import { act, req } from '@/server/action';
 import { log } from '@/server/audit';
 import { hashPassword, normalizePhone, validPassword, validPhone, verifyPassword } from '@/server/auth/password';
@@ -45,7 +46,10 @@ export async function loginAction(input: { phone: string; password: string }) {
   return act(async () => {
     const db = await getDb();
     const phone = normalizePhone(input.phone);
-    const key = phone || 'unknown';
+    // Same rule as the desktop app: the number tried, or the visitor's IP address when no number is given.
+    const h = await headers();
+    const ip = (h.get('x-forwarded-for') || '').split(',')[0].trim() || h.get('x-real-ip') || 'unknown';
+    const key = phone || `ip:${ip}`;
     if (await loginBlocked(db, key)) throw new AppError(429, 'Trop d’essais. Réessayez dans 15 minutes.');
     const [u] = await db.select().from(users).where(eq(users.phone, phone));
     const ok = !!u && u.active && typeof input.password === 'string' && (await verifyPassword(input.password, u.passwordHash));

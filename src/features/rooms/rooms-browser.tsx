@@ -37,12 +37,12 @@ function LotBadge({ r }: { r: BrowserRoom }) {
 export function RoomsBrowser({ rooms: allRooms, floors, lists, lots, unassigned, perms, initial }: {
   rooms: BrowserRoom[]; floors: { id: string; name: string }[]; lists: ListsProp; lots: number[]; unassigned: number;
   perms: { admin: boolean; editor: boolean; verify: boolean };
-  initial: { floor?: string; status?: string; priority?: string; lot?: string; selection?: boolean; add?: boolean };
+  initial: { floor?: string; status?: string; priority?: string; lot?: string; selection?: boolean; add?: boolean; closed?: boolean };
 }) {
   const router = useRouter();
   const marks = useMarks();
   const [lotF, setLotF] = useState(initial.lot || 'actif');
-  const [f, setF] = useState({ floor: initial.floor || '', status: initial.status || '', priority: initial.priority || '', type: '', block: '', q: '', marked: '' });
+  const [f, setF] = useState({ floor: initial.floor || '', status: initial.status || '', priority: initial.priority || '', type: '', block: '', q: '', marked: initial.closed ? 'fermee' : '' });
   const [mode, setMode] = useState<'grille' | 'liste'>('grille');
   const [selecting, setSelecting] = useState(!!initial.selection && perms.editor);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -52,14 +52,16 @@ export function RoomsBrowser({ rooms: allRooms, floors, lists, lots, unassigned,
   useEffect(() => {
     const m = store.get('roomsView'); if (m === 'liste' || m === 'grille') setMode(m);
     if (!initial.lot) { const l = store.get('roomsLot'); if (l) setLotF(l); }
-    if (!initial.floor && !initial.status && !initial.priority) {
+    if (!initial.floor && !initial.status && !initial.priority && !initial.closed) {
       try { const s = sessionStorage.getItem('roomsF'); if (s) setF((x) => ({ ...x, ...JSON.parse(s) })); } catch { /* storage unavailable */ }
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { sessionStorage.setItem('roomsF', JSON.stringify(f)); } catch { /* storage unavailable */ } }, [f]);
 
   const rooms = useMemo(() => allRooms.filter(lotPred(lotF)), [allRooms, lotF]);
-  const visible = rooms.filter((r) => (!f.status || r.status === f.status) && (!f.floor || r.floorId === f.floor) && (!f.type || r.type === f.type)
+  // A closed room (« Pas pu ouvrir ») was never inspected: it never matches a status filter.
+  const isClosed = (r: BrowserRoom) => marks.get(r.id) === 'fermee';
+  const visible = rooms.filter((r) => (!f.status || (r.status === f.status && !isClosed(r))) && (!f.floor || r.floorId === f.floor) && (!f.type || r.type === f.type)
     && (!f.priority || r.priority === f.priority) && (!f.block || r.blockCode === f.block) && (!f.q || r.number.toLowerCase().includes(f.q.toLowerCase()))
     && (!f.marked || marks.get(r.id) === f.marked));
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -94,7 +96,7 @@ export function RoomsBrowser({ rooms: allRooms, floors, lists, lots, unassigned,
               f.status === s ? 'border-primary shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-primary)_20%,transparent)]' : 'border-line hover:border-ink-3')}>
             <div className="flex items-center gap-2">
               {s ? <span className="size-2 rounded-full bg-[var(--st)]" /> : null}
-              <span className="text-[28px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{s ? rooms.filter((r) => r.status === s).length : rooms.length}</span>
+              <span className="text-[28px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{s ? rooms.filter((r) => r.status === s && !isClosed(r)).length : rooms.length}</span>
             </div>
             <div className="mt-1.5 text-[13px] text-ink-2">{s ? t(`roomStatuses.${s}`) : t('rooms.total')}</div>
           </button>

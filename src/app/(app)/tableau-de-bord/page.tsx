@@ -5,7 +5,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { BarRow, Progress } from '@/components/ui/pill';
 import { dashboardData } from '@/features/dashboard/queries';
 import { t } from '@/lib/i18n';
-import { cn, fmtDate, pct, timeAgo } from '@/lib/utils';
+import { cn, fmtDate, pct, TIME_ZONE, timeAgo } from '@/lib/utils';
 import { hasPerm, pageCtx } from '@/server/context';
 
 export const metadata = { title: 'Tableau de bord' };
@@ -78,7 +78,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ) : null;
   const head = (
     <PageHead title={t('dashboard.hello', { name: first })}
-      subtitle={`${t('dashboard.subtitle', { hotel: p.hotelName })} · ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`}>
+      subtitle={`${t('dashboard.subtitle', { hotel: p.hotelName })} · ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: TIME_ZONE })}`}>
       {lotSwitch}
     </PageHead>
   );
@@ -120,6 +120,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <Kpi icon="▦" tone="grey" value={r.total} label={t('dashboard.rooms')} sub={t('dashboard.floorsCount', { n: d.floors.length })} href="/chambres" />
         <Kpi icon="✓" tone="info" value={r.inspected} label={t('dashboard.inspected')} sub={t('dashboard.pctOfRooms', { n: progress })} href="/chambres?statut=inspectee" bar={progress} />
         <Kpi icon="!" tone="accent" value={r.notInspected} label={t('dashboard.notInspected')} sub={t('dashboard.toDo')} href="/chambres?statut=non_inspectee" bar={pct(r.notInspected, r.total)} />
+        {r.closed ? <Kpi icon="🔒" tone="bad" value={r.closed} label={t('dashboard.closed')} sub={t('dashboard.closedSub')} href="/chambres?ferme=1" bar={pct(r.closed, r.total)} /> : null}
         <Kpi icon="▲" tone="bad" value={r.critical} label={t('dashboard.critical')} sub={t('dashboard.needAttention')} href="/chambres?priorite=critique" bar={pct(r.critical, r.total)} />
         {d.defects ? <Kpi icon="⚑" tone="purple" value={d.defects.open} label={t('dashboard.openDefects')} sub={t('dashboard.defectsCritical', { n: d.defects.critical })} href="/rapports" /> : null}
         {can('view_audit') ? <Kpi icon="〜" tone="ok" value={d.activityWeek} label={t('dashboard.activity')} sub={t('dashboard.thisWeek')} href="/journal" /> : null}

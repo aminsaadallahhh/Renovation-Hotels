@@ -45,6 +45,7 @@ export const fr = {
     dashboard: {
       title: 'Avancement de la rénovation', rooms: 'Chambres', inspected: 'Inspectées', notInspected: 'Non inspectées',
       underRenovation: 'En rénovation', completed: 'Prêtes pour remise', critical: 'Priorité critique',
+      closed: 'Fermées', closedSub: 'Pas pu ouvrir',
       byFloor: 'Inspection par étage', inspectionProgress: 'Chambres inspectées', empty: 'Aucune chambre enregistrée.',
       emptyAction: 'Ajouter des étages et des chambres', noteTasks: 'Les statistiques de défauts et de tâches apparaîtront ici dès qu’ils seront enregistrés.',
       floorsWithoutRooms: '{n} étage(s) sans chambre',

@@ -123,8 +123,10 @@ export async function addPhotosAction(defectId: string, form: FormData) {
     }
     const ids: string[] = [];
     for (const [i, file] of list.entries()) {
-      const fileId = await storeFile(ctx.db, ctx.user.id, Buffer.from(await file.arrayBuffer()), { originalId: replaced?.fileId, takenAt: takenAt[i] || null });
+      const buf = Buffer.from(await file.arrayBuffer());
+      // Image + its record + the link to the defect: all or nothing (no orphan photo if something fails).
       await ctx.db.transaction(async (tx) => {
+        const fileId = await storeFile(tx, ctx.user.id, buf, { originalId: replaced?.fileId, takenAt: takenAt[i] || null });
         const id = crypto.randomUUID(), t = new Date();
         await tx.insert(defectPhotos).values({ id, defectId: defect.id, fileId, kind: replaced ? replaced.kind : kind, createdBy: ctx.user.id });
         if (replaced) await tx.update(defectPhotos).set({ removedAt: t, removedBy: ctx.user.id }).where(eq(defectPhotos.id, replaced.id));
@@ -183,10 +185,13 @@ export async function addProofAction(id: string, form: FormData) {
     await assertMyTask(ctx, d);
     const file = form.get('photo');
     if (!(file instanceof File) || !file.size) throw bad('Photo vide');
-    const fileId = await storeFile(ctx.db, ctx.user.id, Buffer.from(await file.arrayBuffer()), { takenAt: String(form.get('takenAt') || '') || null });
-    await ctx.db.insert(defectProofs).values({ defectId: d.id, fileId, createdBy: ctx.user.id });
-    await log(ctx.db, ctx, 'proof', 'defect', d.id, null, { ref: d.ref, file: fileId });
-    return { fileId };
+    const buf = Buffer.from(await file.arrayBuffer());
+    return ctx.db.transaction(async (tx) => {
+      const fileId = await storeFile(tx, ctx.user.id, buf, { takenAt: String(form.get('takenAt') || '') || null });
+      await tx.insert(defectProofs).values({ defectId: d.id, fileId, createdBy: ctx.user.id });
+      await log(tx, ctx, 'proof', 'defect', d.id, null, { ref: d.ref, file: fileId });
+      return { fileId };
+    });
   });
 }
 
