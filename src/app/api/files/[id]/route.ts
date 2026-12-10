@@ -21,7 +21,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       .innerJoin(rooms, eq(rooms.id, defects.roomId)).where(eq(defectProofs.fileId, file.id))),
   ];
   const [planBg] = await ctx.db.select({ projectId: floorPlans.projectId }).from(floorPlans).where(eq(floorPlans.bgFileId, file.id));
-  const ok = (planBg && hasPerm(ctx, 'view_structure') && planBg.projectId === ctx.project?.id)
+  const ok = (planBg && (hasPerm(ctx, 'view_structure') || hasPerm(ctx, 'view_client_portal')) && planBg.projectId === ctx.project?.id)
     || (hasPerm(ctx, 'view_structure') && linked.some((l) => canSeeRoom(ctx, l.room)));
   if (!ok) return Response.json({ error: 'Photo non autorisée' }, { status: 403 });
   const buf = await storage().get(file.storageKey);

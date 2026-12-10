@@ -7,7 +7,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { PlanViewer, type ViewPlan } from './plan-svg';
 
 /** Floor plans on the Structure page: view only (numbering is done in Settings → Plans d’étage). */
-export function PlansTabs({ plans }: { plans: ViewPlan[] }) {
+export function PlansTabs({ plans, roomBase = '/chambres' }: { plans: ViewPlan[]; roomBase?: string }) {
   const router = useRouter();
   const [cur, setCur] = useState(plans[0].id);
   useEffect(() => {
@@ -24,7 +24,7 @@ export function PlansTabs({ plans }: { plans: ViewPlan[] }) {
         }))} />
       </header>
       <p className="text-sm text-ink-2">{t('plans.viewHint')}</p>
-      <PlanViewer plan={plan} onOpen={(id) => router.push(`/chambres/${id}`)} />
+      <PlanViewer plan={plan} onOpen={(id) => router.push(`${roomBase}/${id}`)} />
     </Card>
   );
 }

@@ -2,7 +2,8 @@ import 'server-only';
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 import { PHASE2_PLAN, plannedTotal, type PlannedArea } from '@/domain/phase2-plan';
 import type { Ctx } from '@/server/context';
-import { blocks, defectCategories, defects, floors, roomTypes, rooms, type Project } from '@/server/db/schema';
+import type { ViewPlan } from '@/features/plans/plan-svg';
+import { blocks, defectCategories, defects, floorPlans, floors, roomTypes, rooms, type Project } from '@/server/db/schema';
 
 // Client portal data. PRIVACY: this module is the only door between the internal data and the client.
 // It reads counts only (how many work items of each lot are done / in progress / to do), never a title,
@@ -131,4 +132,24 @@ export function lotSummary(rs: ClientRoom[]): LotSummary[] {
   }
   return [...m.entries()].sort((a, b) => (LOT_ORDER.get(a[0]) ?? 99) - (LOT_ORDER.get(b[0]) ?? 99))
     .map(([code, e]) => { const pct = avg(e.pcts); return { code, label: e.label, pct, status: statusOf(pct), rooms: e.pcts.length, done: e.done }; });
+}
+
+/**
+ * Floor plans for the client, drawn like on the Structure page. Only the number of rooms shown in the portal
+ * (current hotel, not archived) is sent: no internal status, no « Pas pu ouvrir » flag, no zone without a room.
+ */
+export async function clientPlans(ctx: Ctx & { project: Project }, portalRooms: { id: string; number: string }[]): Promise<ViewPlan[]> {
+  const byId = new Map(portalRooms.map((r) => [r.id, r.number]));
+  const plans = await ctx.db.select({ plan: floorPlans, floorName: floors.name, floorArchived: floors.archivedAt }).from(floorPlans)
+    .leftJoin(floors, eq(floors.id, floorPlans.floorId))
+    .where(eq(floorPlans.projectId, ctx.project.id))
+    .orderBy(sql`coalesce(${floors.level}, 999)`, asc(floorPlans.planKey));
+  return plans.map(({ plan, floorName, floorArchived }) => ({
+    id: plan.id, label: plan.label, floorId: null, floorName: floorArchived ? null : floorName,
+    width: plan.width, height: plan.height, bgFileId: plan.bgFileId,
+    zones: plan.zones.map((z) => {
+      const number = z.room_id ? byId.get(z.room_id) ?? null : null;
+      return { id: z.id, polys: z.polys, c: z.c, typo: null, number, room_id: number ? z.room_id : null, status: null, closed: false };
+    }),
+  }));
 }

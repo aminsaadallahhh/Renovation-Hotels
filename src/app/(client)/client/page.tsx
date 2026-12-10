@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Card, PageHead } from '@/components/ui/card';
-import { clientPortal, lotSummary } from '@/features/client/queries';
+import { clientPlans, clientPortal, lotSummary } from '@/features/client/queries';
+import { PlansTabs } from '@/features/plans/plans-tabs';
 import { BigPct, Counts, Legend, LotsCard, PctRow, PhaseTag, StatusTag } from '@/features/client/ui';
 import { cn } from '@/lib/utils';
 import { fmtDate } from '@/lib/utils';
@@ -9,13 +10,16 @@ import { pageCtx } from '@/server/context';
 export const metadata = { title: 'Espace client' };
 
 export default async function ClientOverview() {
-  const d = await clientPortal(await pageCtx('view_client_portal'));
+  const ctx = await pageCtx('view_client_portal');
+  const d = await clientPortal(ctx);
+  const plans = await clientPlans(ctx, d.rooms);
   const p = d.project;
   const dates = p.start ? `${fmtDate(p.start, false)} → ${p.end ? fmtDate(p.end, false) : '…'}` : null;
   const areas = [...d.phases.flatMap((ph) => ph.areas), ...d.unplanned].filter((a) => a.size);
   return (
     <>
       <PageHead title={p.hotel} subtitle={`Suivi de la rénovation${p.address ? ` · ${p.address}` : ''}${dates ? ` · ${dates}` : ''}`} />
+      {plans.length ? <PlansTabs plans={plans} roomBase="/client/chambre" /> : null}
       <Card className="rise">
         <BigPct pct={d.pct} status={d.status} label="Avancement global de la rénovation" />
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
