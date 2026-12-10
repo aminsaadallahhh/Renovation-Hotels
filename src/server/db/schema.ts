@@ -329,3 +329,18 @@ export type Project = typeof projects.$inferSelect;
 export type Room = typeof rooms.$inferSelect;
 export type Floor = typeof floors.$inferSelect;
 export type Defect = typeof defects.$inferSelect;
+
+// ---------- Planning ----------
+/** Planned dates of a work lot (defect category) for one phase of a hotel: one bar of the Gantt. */
+export const lotSchedule = pgTable('lot_schedule', {
+  id: id(),
+  projectId: text('project_id').notNull().references(() => projects.id),
+  phase: integer('phase').notNull(), // 1 or 2
+  categoryCode: text('category_code').notNull().references(() => defectCategories.code),
+  startDate: date('start_date', { mode: 'string' }).notNull(),
+  endDate: date('end_date', { mode: 'string' }).notNull(),
+  updatedBy: text('updated_by').references(() => users.id),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [unique('lot_schedule_project_phase_lot').on(t.projectId, t.phase, t.categoryCode)]);
+export type LotScheduleRow = typeof lotSchedule.$inferSelect;

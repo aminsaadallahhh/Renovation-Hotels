@@ -1,0 +1,165 @@
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Empty } from '@/components/ui/card';
+import { Segmented } from '@/components/ui/segmented';
+import { PhaseTag } from '@/features/client/ui';
+import { cn } from '@/lib/utils';
+
+/** One bar: a work lot in one phase. Dates are « YYYY-MM-DD »; pct = real progress of the lot (null = no room yet). */
+export type GanttRow = { phase: 1 | 2; code: string; label: string; start: string | null; end: string | null; pct: number | null };
+type Scale = 'jour' | 'semaine' | 'mois';
+
+const DAY = 86_400_000;
+/** Width of one day, in pixels, for each scale. */
+const PPD: Record<Scale, number> = { jour: 34, semaine: 15, mois: 4 };
+const LABEL_W = 190;
+const ROW_H = 44;
+
+const toDay = (s: string) => Math.floor(Date.parse(`${s}T00:00:00Z`) / DAY);
+const fromDay = (d: number) => new Date(d * DAY);
+const todayDay = () => { const n = new Date(); return Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / DAY); };
+const fmt = (d: number, o: Intl.DateTimeFormatOptions) => fromDay(d).toLocaleDateString('fr-FR', { timeZone: 'UTC', ...o });
+export const fmtShort = (s: string) => fmt(toDay(s), { day: '2-digit', month: '2-digit', year: '2-digit' });
+const weekday = (d: number) => (fromDay(d).getUTCDay() + 6) % 7; // 0 = Monday
+function isoWeek(d: number) {
+  const thu = d + 3 - weekday(d); // the Thursday of that week gives its year
+  return 1 + Math.floor((thu - Date.UTC(fromDay(thu).getUTCFullYear(), 0, 1) / DAY) / 7);
+}
+const monthStart = (d: number) => { const x = fromDay(d); return Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), 1) / DAY; };
+const nextMonth = (d: number) => { const x = fromDay(d); return Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 1) / DAY; };
+
+type Unit = { from: number; days: number; top: string; sub: string; shade?: boolean };
+function units(scale: Scale, from: number, to: number): Unit[] {
+  const out: Unit[] = [];
+  if (scale === 'jour') for (let d = from; d <= to; d++) out.push({ from: d, days: 1, top: fmt(d, { day: 'numeric' }), sub: fmt(d, { weekday: 'narrow' }), shade: weekday(d) >= 5 });
+  if (scale === 'semaine') for (let d = from; d <= to; d += 7) out.push({ from: d, days: 7, top: `S${isoWeek(d)}`, sub: fmt(d, { day: '2-digit', month: '2-digit' }) });
+  if (scale === 'mois') for (let d = from; d <= to; d = nextMonth(d)) out.push({ from: d, days: nextMonth(d) - d, top: fmt(d, { month: 'short' }), sub: fmt(d, { year: 'numeric' }) });
+  return out;
+}
+/** Months band above the days / weeks. */
+function months(from: number, to: number) {
+  const out: { from: number; days: number; label: string }[] = [];
+  for (let d = from; d <= to;) { const n = Math.min(nextMonth(d), to + 1); out.push({ from: d, days: n - d, label: fmt(d, { month: 'long', year: 'numeric' }) }); d = n; }
+  return out;
+}
+
+/**
+ * Gantt of the work lots, by day, week or month. Rows follow the site order of the lots (first in → last out),
+ * grouped by phase. Each bar is filled with the lot's real progress. editable: click a row to set its dates.
+ */
+export function Gantt({ rows, onEdit, showEmpty = false }: { rows: GanttRow[]; onEdit?: (r: GanttRow) => void; showEmpty?: boolean }) {
+  const [scale, setScale] = useState<Scale>('semaine');
+  const [phase, setPhase] = useState<0 | 1 | 2>(0);
+  const scroller = useRef<HTMLDivElement>(null);
+  const today = todayDay();
+
+  const shown = rows.filter((r) => (phase === 0 || r.phase === phase) && (showEmpty || (r.start && r.end)));
+  const dated = shown.filter((r) => r.start && r.end);
+  const { from, to } = useMemo(() => {
+    const s = dated.map((r) => toDay(r.start!)), e = dated.map((r) => toDay(r.end!));
+    let a = s.length ? Math.min(...s) : today, b = e.length ? Math.max(...e) : today + 30;
+    if (b - a < 20) b = a + 20;
+    if (scale === 'jour') { a -= 2; b += 2; }
+    if (scale === 'semaine') { a -= weekday(a) + 7; b += 13 - weekday(b); }
+    if (scale === 'mois') { a = monthStart(a); b = nextMonth(nextMonth(b)) - 1; }
+    return { from: a, to: b };
+  }, [dated.map((r) => `${r.start}${r.end}`).join(), scale, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ppd = PPD[scale], width = (to - from + 1) * ppd;
+  const cols = units(scale, from, to);
+  const x = (d: number) => (d - from) * ppd;
+
+  // Open on today (or on the first bar) rather than on the left edge.
+  useEffect(() => {
+    const el = scroller.current; if (!el) return;
+    const focus = today >= from && today <= to ? today : from;
+    el.scrollLeft = Math.max(0, x(focus) - (el.clientWidth - LABEL_W) / 3);
+  }, [scale, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const groups = ([1, 2] as const).map((p) => ({ p, rows: shown.filter((r) => r.phase === p) })).filter((g) => g.rows.length);
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <Segmented label="Phase" items={([[0, 'Les deux'], [1, 'Phase 01'], [2, 'Phase 02']] as const).map(([k, l]) => ({ key: String(k), label: l, active: phase === k, onClick: () => setPhase(k) }))} />
+        <Segmented label="Échelle" items={([['jour', 'Jours'], ['semaine', 'Semaines'], ['mois', 'Mois']] as const).map(([k, l]) => ({ key: k, label: l, active: scale === k, onClick: () => setScale(k) }))} />
+      </div>
+      {!groups.length ? <Empty>Aucun lot planifié pour le moment.</Empty> : (
+        <div ref={scroller} className="overflow-x-auto rounded-[14px] border border-line">
+          <div className="relative" style={{ width: LABEL_W + width }}>
+            {/* Header: months band, then days / weeks / months. */}
+            <div className="sticky top-0 z-20 flex border-b border-line bg-card">
+              <div className="sticky left-0 z-30 flex shrink-0 items-end border-r border-line bg-card px-3 pb-2 text-xs font-semibold text-ink-2" style={{ width: LABEL_W }}>Lot</div>
+              <div className="relative" style={{ width }}>
+                {scale !== 'mois' ? (
+                  <div className="flex h-7 border-b border-line">
+                    {months(from, to).map((m) => (
+                      <div key={m.from} className="truncate border-l border-line px-2 text-xs leading-7 font-semibold capitalize first:border-l-0" style={{ width: m.days * ppd }}>{m.label}</div>
+                    ))}
+                  </div>
+                ) : null}
+                <div className="flex">
+                  {cols.map((u) => (
+                    <div key={u.from} className={cn('border-l border-line py-1 text-center first:border-l-0', u.shade && 'bg-sunken')} style={{ width: u.days * ppd }}>
+                      <div className="text-xs font-semibold tabular-nums capitalize">{u.top}</div>
+                      <div className="text-[11px] text-ink-3 capitalize tabular-nums">{u.sub}</div>
+                    </div>
+                  ))}
+                </div>
+                {today >= from && today <= to ? (
+                  <span className="absolute -bottom-px z-10 -translate-x-1/2 rounded-full bg-accent px-1.5 text-[10px] leading-4 font-semibold text-white" style={{ left: x(today) + ppd / 2 }}>Aujourd’hui</span>
+                ) : null}
+              </div>
+            </div>
+
+            {/* Rows */}
+            <div className="relative">
+              {/* Column lines and weekends, behind the bars. */}
+              <div className="pointer-events-none absolute inset-y-0 flex" style={{ left: LABEL_W, width }}>
+                {cols.map((u) => <div key={u.from} className={cn('h-full border-l border-line/60 first:border-l-0', u.shade && 'bg-sunken/70')} style={{ width: u.days * ppd }} />)}
+              </div>
+              {today >= from && today <= to ? <div className="pointer-events-none absolute inset-y-0 z-10 w-px bg-accent" style={{ left: LABEL_W + x(today) + ppd / 2 }} /> : null}
+              {groups.map((g) => (
+                <div key={g.p}>
+                  <div className="relative flex border-b border-line bg-card/80" style={{ height: 36 }}>
+                    <div className="sticky left-0 z-10 flex items-center border-r border-line bg-card px-3" style={{ width: LABEL_W }}><PhaseTag n={g.p} /></div>
+                  </div>
+                  {g.rows.map((r) => {
+                    const has = !!(r.start && r.end);
+                    const left = has ? x(toDay(r.start!)) : 0, w = has ? (toDay(r.end!) - toDay(r.start!) + 1) * ppd : 0;
+                    const done = r.pct ?? 0;
+                    const tone = r.phase === 2 ? { track: 'bg-phase2-bg ring-1 ring-phase2/25', fill: 'bg-phase2' } : { track: 'bg-ok-bg ring-1 ring-ok/25', fill: 'bg-ok' };
+                    const title = has ? `${r.label} · ${fmtShort(r.start!)} → ${fmtShort(r.end!)}${r.pct != null ? ` · ${r.pct} % réalisé` : ''}` : `${r.label} · pas encore planifié`;
+                    const Tag = onEdit ? 'button' : 'div';
+                    return (
+                      <Tag key={`${r.phase}:${r.code}`} {...(onEdit ? { type: 'button' as const, onClick: () => onEdit(r) } : {})} title={title}
+                        className={cn('relative flex w-full border-b border-line/60 text-left last:border-b-0', onEdit && 'press cursor-pointer hover:bg-hover')} style={{ height: ROW_H }}>
+                        <div className="sticky left-0 z-10 flex shrink-0 items-center border-r border-line bg-card px-3 text-sm" style={{ width: LABEL_W }}>
+                          <span className="truncate">{r.label}</span>
+                        </div>
+                        <div className="relative" style={{ width }}>
+                          {has ? (
+                            <>
+                              <div className={cn('absolute top-1/2 h-6 -translate-y-1/2 overflow-hidden rounded-full', tone.track)} style={{ left, width: w }}>
+                                <div className={cn('h-full rounded-full', tone.fill)} style={{ width: `${done}%` }} />
+                              </div>
+                              <span className="absolute top-1/2 -translate-y-1/2 pl-2 text-xs whitespace-nowrap text-ink-2 tabular-nums" style={{ left: left + w }}>
+                                {scale === 'mois' ? '' : `${fmtShort(r.start!)} → ${fmtShort(r.end!)} · `}{r.pct != null ? `${r.pct} %` : '—'}
+                              </span>
+                            </>
+                          ) : onEdit ? (
+                            <span className="absolute top-1/2 -translate-y-1/2 text-xs text-ink-3" style={{ left: Math.max(8, x(today) + 8) }}>＋ Planifier</span>
+                          ) : null}
+                        </div>
+                      </Tag>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      <p className="mt-3 text-xs text-ink-3">Barre = dates prévues du lot · partie pleine = avancement réel des chambres pour ce lot.</p>
+    </div>
+  );
+}

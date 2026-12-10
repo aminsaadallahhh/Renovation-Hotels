@@ -21,6 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     p('verify_work') && { href: '/verifier', label: t('nav.verify'), badge: verifyCount },
     p('view_structure') && { href: '/structure', label: t('nav.structure'), also: ['/import'] },
     p('view_structure') && { href: '/chambres', label: t('nav.rooms'), also: ['/generer'] },
+    p('view_dashboard') && { href: '/planning', label: t('nav.planning') },
     p('view_reports') && { href: '/rapports', label: t('nav.reports') },
     p('view_dashboard') && { href: '/quantitatif', label: t('nav.quant') },
     p('manage_users') && { href: '/utilisateurs', label: t('nav.users') },

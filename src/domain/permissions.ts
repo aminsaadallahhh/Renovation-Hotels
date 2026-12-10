@@ -7,6 +7,7 @@ export const RULES = {
   manage_structure: ['admin'], // floors, creating/deleting rooms, imports, plans, files, lists
   edit_rooms: ['admin', 'chef_chantier'], // edit a room and its characteristics, copy
   view_structure: ['admin', 'chef_chantier', 'ouvrier'],
+  manage_planning: ['admin', 'chef_chantier'], // dates of the work lots (Planning)
   number_plans: ['admin', 'chef_chantier'], // floor plans: import, background, number, merge, delete (no room creation)
   inspect_room: ['admin', 'chef_chantier'],
   manage_users: ['admin'],

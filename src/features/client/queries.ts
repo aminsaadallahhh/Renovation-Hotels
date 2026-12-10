@@ -11,12 +11,15 @@ import { blocks, defectCategories, defects, floorPlans, floors, roomTypes, rooms
 
 export type Status = 'termine' | 'en_cours' | 'pas_commence';
 
-/** Work lots as the client sees them: plain names, in the order the work happens on site. */
-const LOTS: [string, string][] = [
-  ['maconnerie', 'Démolition et maçonnerie'], ['etancheite', 'Étanchéité'], ['plomberie', 'Plomberie'], ['sanitaires', 'Sanitaires'],
-  ['electricite', 'Électricité'], ['eclairage', 'Éclairage'], ['climatisation', 'Climatisation'], ['faux_plafond', 'Faux plafond'],
-  ['sol', 'Revêtement de sol'], ['mural', 'Revêtement mural'], ['peinture', 'Peinture'], ['menuiserie_bois', 'Menuiserie bois'],
-  ['menuiserie_alu', 'Menuiserie aluminium'], ['serrurerie', 'Serrurerie'], ['mobilier', 'Mobilier et agencement'], ['autres', 'Finitions'],
+/**
+ * Work lots as the client sees them, in site order: the first trade in comes first, the last one out comes last
+ * (rough work → networks in the walls → waterproofing → ceilings and coverings → joinery and paint → equipment → finishing).
+ */
+export const LOTS: [string, string][] = [
+  ['maconnerie', 'Démolition et maçonnerie'], ['plomberie', 'Plomberie'], ['electricite', 'Électricité'], ['climatisation', 'Climatisation'],
+  ['etancheite', 'Étanchéité'], ['faux_plafond', 'Faux plafond'], ['sol', 'Revêtement de sol'], ['mural', 'Revêtement mural'],
+  ['menuiserie_alu', 'Menuiserie aluminium'], ['peinture', 'Peinture'], ['menuiserie_bois', 'Menuiserie bois'], ['sanitaires', 'Sanitaires'],
+  ['eclairage', 'Éclairage'], ['serrurerie', 'Serrurerie'], ['mobilier', 'Mobilier et agencement'], ['autres', 'Finitions'],
 ];
 const LOT_ORDER = new Map(LOTS.map(([c], i) => [c, i]));
 
