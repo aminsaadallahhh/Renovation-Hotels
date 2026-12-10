@@ -4,7 +4,7 @@ import { Toaster } from 'sonner';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Rénovation hôtel', template: '%s · Rénovation hôtel' },
+  title: { default: 'Maida Riviera Design', template: '%s · Maida Riviera Design' },
   description: 'Gestion de la rénovation d’un hôtel : structure, chambres, relevés, défauts, tâches, contrôle qualité.',
   icons: { icon: '/icon.svg' },
 };

@@ -1,7 +1,7 @@
 // French UI texts, ported from the desktop app (public/i18n.js).
 // To add Arabic or English: copy this object into ar.ts / en.ts.
 export const fr = {
-    app: 'Rénovation hôtel',
+    app: 'Maida Riviera Design',
     nav: {
       dashboard: 'Tableau de bord', structure: 'Structure de l’hôtel', rooms: 'Chambres',
       users: 'Utilisateurs', reports: 'Rapports', quant: 'Quantitatif', settings: 'Paramètres', audit: 'Journal d’activité', mytasks: 'Mes tâches', verify: 'À vérifier',
