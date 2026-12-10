@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Empty } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/segmented';
-import { PhaseTag } from '@/features/client/ui';
 import { cn } from '@/lib/utils';
 
 /** One bar: a work lot in one phase. Dates are « YYYY-MM-DD »; pct = real progress of the lot (null = no room yet). */
@@ -12,8 +11,8 @@ type Scale = 'jour' | 'semaine' | 'mois';
 const DAY = 86_400_000;
 /** Width of one day, in pixels, for each scale. */
 const PPD: Record<Scale, number> = { jour: 34, semaine: 15, mois: 4 };
-const LABEL_W = 190;
-const ROW_H = 44;
+const LABEL_W = 180;
+const ROW_H = 32;
 
 const toDay = (s: string) => Math.floor(Date.parse(`${s}T00:00:00Z`) / DAY);
 const fromDay = (d: number) => new Date(d * DAY);
@@ -51,7 +50,7 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false, defaul
   rows: GanttRow[]; deadline?: string | null; onEdit?: (r: GanttRow) => void; showEmpty?: boolean; defaultScale?: Scale;
 }) {
   const [scale, setScale] = useState<Scale>(defaultScale);
-  const [phase, setPhase] = useState<0 | 1 | 2>(0);
+  const [phase, setPhase] = useState<1 | 2>(1); // Phase 01 first; Phase 02 on demand
   const scroller = useRef<HTMLDivElement>(null);
   const [boxW, setBoxW] = useState(0);
   // Width available, so the Months view can fit the whole project without scrolling.
@@ -63,7 +62,7 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false, defaul
   const today = todayDay();
   const end = deadline ? toDay(deadline) : null; // final deadline of the works
 
-  const shown = rows.filter((r) => (phase === 0 || r.phase === phase) && (showEmpty || (r.start && r.end)));
+  const shown = rows.filter((r) => r.phase === phase && (showEmpty || (r.start && r.end)));
   const dated = shown.filter((r) => r.start && r.end);
   const { from, to } = useMemo(() => {
     const s = dated.map((r) => toDay(r.start!)), e = dated.map((r) => toDay(r.end!));
@@ -92,7 +91,7 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false, defaul
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Segmented label="Phase" items={([[0, 'Les deux'], [1, 'Phase 01'], [2, 'Phase 02']] as const).map(([k, l]) => ({ key: String(k), label: l, active: phase === k, onClick: () => setPhase(k) }))} />
+        <Segmented label="Phase" items={([[1, 'Phase 01'], [2, 'Phase 02']] as const).map(([k, l]) => ({ key: String(k), label: l, active: phase === k, onClick: () => setPhase(k) }))} />
         <Segmented label="Échelle" items={([['jour', 'Jours'], ['semaine', 'Semaines'], ['mois', 'Mois']] as const).map(([k, l]) => ({ key: k, label: l, active: scale === k, onClick: () => setScale(k) }))} />
       </div>
       {!groups.length ? <Empty>Aucun lot planifié pour le moment.</Empty> : (
@@ -136,9 +135,6 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false, defaul
               {end != null && end >= from && end <= to ? <div className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-bad" style={{ left: LABEL_W + x(end) + ppd }} title={`Fin des travaux : ${fmtShort(deadline!)}`} /> : null}
               {groups.map((g) => (
                 <div key={g.p}>
-                  <div className="relative flex border-b border-line bg-card/80" style={{ height: 36 }}>
-                    <div className="sticky left-0 z-10 flex items-center border-r border-line bg-card px-3" style={{ width: LABEL_W }}><PhaseTag n={g.p} /></div>
-                  </div>
                   {g.rows.map((r) => {
                     const has = !!(r.start && r.end);
                     const left = has ? x(toDay(r.start!)) : 0, w = has ? (toDay(r.end!) - toDay(r.start!) + 1) * ppd : 0;
@@ -149,13 +145,13 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false, defaul
                     return (
                       <Tag key={`${r.phase}:${r.code}`} {...(onEdit ? { type: 'button' as const, onClick: () => onEdit(r) } : {})} title={title}
                         className={cn('relative flex w-full border-b border-line/60 text-left last:border-b-0', onEdit && 'press cursor-pointer hover:bg-hover')} style={{ height: ROW_H }}>
-                        <div className="sticky left-0 z-10 flex shrink-0 items-center border-r border-line bg-card px-3 text-sm" style={{ width: LABEL_W }}>
+                        <div className="sticky left-0 z-10 flex shrink-0 items-center border-r border-line bg-card px-3 text-[13px]" style={{ width: LABEL_W }}>
                           <span className="truncate">{r.label}</span>
                         </div>
                         <div className="relative" style={{ width }}>
                           {has ? (
                             <>
-                              <div className={cn('absolute top-1/2 h-6 -translate-y-1/2 overflow-hidden rounded-full', tone.track, late && 'ring-2 ring-bad')} style={{ left, width: w }}>
+                              <div className={cn('absolute top-1/2 h-3 -translate-y-1/2 overflow-hidden rounded-full', tone.track, late && 'ring-2 ring-bad')} style={{ left, width: w }}>
                                 <div className={cn('h-full rounded-full', tone.fill)} style={{ width: `${done}%` }} />
                               </div>
                               <span className={cn('absolute top-1/2 -translate-y-1/2 pl-2 text-xs whitespace-nowrap tabular-nums', late ? 'font-semibold text-bad' : 'text-ink-2')} style={{ left: left + w }}>

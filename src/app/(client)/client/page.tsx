@@ -21,29 +21,31 @@ export default async function ClientOverview() {
   return (
     <>
       <PageHead title={p.hotel} subtitle={`Suivi de la rénovation${p.address ? ` · ${p.address}` : ''}${dates ? ` · ${dates}` : ''}`} />
-      {/* Computer: floor plan and planning side by side; phone: one under the other. */}
-      <div className="mb-5 grid items-start gap-5 lg:grid-cols-[5fr_7fr] [&>*]:mb-0 [&>*]:min-w-0">
-        {plans.length ? <PlansTabs plans={plans} roomBase="/client/chambre" /> : null}
-        <Card>
+      {/* Computer: left = floor plan + overall progress, right = planning (same height); phone: one under the other. */}
+      <div className="mb-5 grid gap-5 lg:grid-cols-[5fr_7fr] [&>*]:min-w-0">
+        <div className="flex flex-col gap-5 [&>*]:mb-0">
+          {plans.length ? <PlansTabs plans={plans} roomBase="/client/chambre" /> : null}
+        <Card className="rise mb-0">
+          <BigPct pct={d.pct} status={d.status} label="Avancement global de la rénovation" />
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            {d.phases.map((ph) => (
+              <Link key={ph.n} href={`/client/phase/${ph.n}`}
+                className={cn('press flex flex-col gap-2 rounded-[16px] p-4 text-ink no-underline hover:bg-hover hover:no-underline', ph.n === 2 ? 'border border-phase2/30 bg-phase2-bg' : 'bg-sunken')}>
+                <span><PhaseTag n={ph.n} /></span>
+                <b className={cn('text-[28px] leading-none tabular-nums', ph.n === 2 && 'text-phase2')}>{ph.pct}%</b>
+                <span className="text-xs text-ink-2">{ph.rooms ? `${ph.rooms} chambres · ${ph.areas.filter((a) => a.rooms.length).length} zones` : ph.planned ? `${ph.planned} chambres prévues · ${ph.areas.filter((a) => a.size).length} zones` : 'Pas encore de zone en travaux'}</span>
+                <span><StatusTag status={ph.status} /></span>
+              </Link>
+            ))}
+          </div>
+        </Card>
+        </div>
+        <Card className="mb-0">
           <h2>Planning des travaux</h2>
           <p className="mb-4 text-sm text-ink-2">Dates prévues de chaque lot, dans l’ordre du chantier : du premier corps de métier qui entre au dernier qui sort.</p>
           <Gantt rows={plan.rows} deadline={plan.deadline} defaultScale="mois" />
         </Card>
       </div>
-      <Card className="rise">
-        <BigPct pct={d.pct} status={d.status} label="Avancement global de la rénovation" />
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          {d.phases.map((ph) => (
-            <Link key={ph.n} href={`/client/phase/${ph.n}`}
-              className={cn('press flex flex-col gap-2 rounded-[16px] p-4 text-ink no-underline hover:bg-hover hover:no-underline', ph.n === 2 ? 'border border-phase2/30 bg-phase2-bg' : 'bg-sunken')}>
-              <span><PhaseTag n={ph.n} /></span>
-              <b className={cn('text-[28px] leading-none tabular-nums', ph.n === 2 && 'text-phase2')}>{ph.pct}%</b>
-              <span className="text-xs text-ink-2">{ph.rooms ? `${ph.rooms} chambres · ${ph.areas.filter((a) => a.rooms.length).length} zones` : ph.planned ? `${ph.planned} chambres prévues · ${ph.areas.filter((a) => a.size).length} zones` : 'Pas encore de zone en travaux'}</span>
-              <span><StatusTag status={ph.status} /></span>
-            </Link>
-          ))}
-        </div>
-      </Card>
       <div className="grid gap-5 lg:grid-cols-2 [&>*]:mb-0">
         <Card>
           <h2>Chambres</h2>
