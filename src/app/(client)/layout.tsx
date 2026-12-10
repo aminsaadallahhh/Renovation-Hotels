@@ -10,7 +10,6 @@ export default async function ClientLayout({ children }: { children: React.React
     { href: '/client', label: 'Vue d’ensemble', exact: true, also: ['/client/phase'] },
     { href: '/client/chambres', label: 'Chambres' },
     { href: '/client/avancement', label: 'Avancement des travaux' },
-    { href: '/client/planning', label: 'Planning' },
   ];
   // An admin previews the portal: give them the way back to the management interface.
   if (hasPerm(ctx, 'view_dashboard')) nav.push({ href: '/tableau-de-bord', label: '← Interface de gestion' });

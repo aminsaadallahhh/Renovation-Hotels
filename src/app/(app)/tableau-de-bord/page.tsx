@@ -4,6 +4,8 @@ import { Card, CardHead, Empty, PageHead } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/segmented';
 import { BarRow, Progress } from '@/components/ui/pill';
 import { dashboardData } from '@/features/dashboard/queries';
+import { PlanningEditor } from '@/features/planning/planning-editor';
+import { planning } from '@/features/planning/queries';
 import { t } from '@/lib/i18n';
 import { cn, fmtDate, pct, TIME_ZONE, timeAgo } from '@/lib/utils';
 import { hasPerm, pageCtx } from '@/server/context';
@@ -67,7 +69,7 @@ function Kpi({ icon, tone, value, label, sub, href, bar }: { icon: string; tone:
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ tranche?: string }> }) {
   const ctx = await pageCtx('view_dashboard');
   const all = (await searchParams).tranche === 'all';
-  const d = await dashboardData(ctx, all ? 'all' : 'actif');
+  const [d, plan] = await Promise.all([dashboardData(ctx, all ? 'all' : 'actif'), planning(ctx)]);
   const can = (x: Parameters<typeof hasPerm>[1]) => hasPerm(ctx, x);
   const r = d.rooms, p = ctx.project, first = (ctx.user.name || '').split(' ')[0];
   const lotSwitch = d.lots.delivered ? (
@@ -125,6 +127,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         {d.defects ? <Kpi icon="⚑" tone="purple" value={d.defects.open} label={t('dashboard.openDefects')} sub={t('dashboard.defectsCritical', { n: d.defects.critical })} href="/rapports" /> : null}
         {can('view_audit') ? <Kpi icon="〜" tone="ok" value={d.activityWeek} label={t('dashboard.activity')} sub={t('dashboard.thisWeek')} href="/journal" /> : null}
       </div>
+      <Card className="mb-6">
+        <CardHead title="Planning des travaux" />
+        <p className="mb-4 text-sm text-ink-2">{can('manage_planning') ? 'Cliquez un lot pour fixer ses dates. Ordre du chantier : le premier qui entre en haut, le dernier qui sort en bas. Le client voit ce planning sur sa vue d’ensemble.' : 'Dates prévues de chaque lot, dans l’ordre du chantier.'}</p>
+        <PlanningEditor rows={plan.rows} deadline={plan.deadline} canEdit={can('manage_planning')} />
+      </Card>
       <div className="grid gap-5 lg:grid-cols-2 [&>*]:mb-0">
         {staff ? <Card><CardHead title={t('dashboard.weekly')}><span className="text-sm text-ink-2">{t('dashboard.last7')}</span></CardHead><WeeklyChart weekly={d.weekly} /></Card> : null}
         {staff ? (

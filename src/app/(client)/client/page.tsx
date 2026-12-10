@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { Card, PageHead } from '@/components/ui/card';
 import { clientPlans, clientPortal, lotSummary } from '@/features/client/queries';
 import { PlansTabs } from '@/features/plans/plans-tabs';
+import { Gantt } from '@/features/planning/gantt';
+import { planning } from '@/features/planning/queries';
 import { BigPct, Counts, Legend, LotsCard, PctRow, PhaseTag, StatusTag } from '@/features/client/ui';
 import { cn } from '@/lib/utils';
 import { fmtDate } from '@/lib/utils';
@@ -12,7 +14,7 @@ export const metadata = { title: 'Espace client' };
 export default async function ClientOverview() {
   const ctx = await pageCtx('view_client_portal');
   const d = await clientPortal(ctx);
-  const plans = await clientPlans(ctx, d.rooms);
+  const [plans, plan] = await Promise.all([clientPlans(ctx, d.rooms), planning(ctx)]);
   const p = d.project;
   const dates = p.start ? `${fmtDate(p.start, false)} → ${p.end ? fmtDate(p.end, false) : '…'}` : null;
   const areas = [...d.phases.flatMap((ph) => ph.areas), ...d.unplanned].filter((a) => a.size);
@@ -46,6 +48,11 @@ export default async function ClientOverview() {
             <PctRow key={a.code} phase={a.phase} label={a.label} pct={a.pct} status={a.status} href={a.phase ? `/client/phase/${a.phase}?zone=${a.code}` : undefined}
               sub={<span className="inline-flex flex-wrap items-center gap-2">{a.phase ? <PhaseTag n={a.phase} /> : 'Phase à confirmer'}{a.planned ? `${a.size} chambres prévues · pas encore commencé` : `${a.rooms.length} chambres · ${a.counts.termine} terminée${a.counts.termine > 1 ? 's' : ''}`}</span>} />
           )) : <p className="text-ink-2">Aucune zone en travaux pour le moment.</p>}
+        </Card>
+        <Card className="lg:col-span-2">
+          <h2>Planning des travaux</h2>
+          <p className="mb-4 text-sm text-ink-2">Dates prévues de chaque lot, dans l’ordre du chantier : du premier corps de métier qui entre au dernier qui sort.</p>
+          <Gantt rows={plan.rows} deadline={plan.deadline} />
         </Card>
         <div className="lg:col-span-2">
           <LotsCard lots={lotSummary(d.rooms)} title="Avancement par lot de travaux" />
