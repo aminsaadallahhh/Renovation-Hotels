@@ -22,7 +22,7 @@ export const fr = {
       deliver: 'Chambre terminée', reopen: 'Chambre rouverte', close_lot: 'Phase clôturée', backup: 'Sauvegarde', import: 'Import', work: 'Travail', proof: 'Preuve', verify: 'Vérification', mark: 'Marque',
     },
     objects: { room: 'Chambre', floor: 'Étage', user: 'Utilisateur', project: 'Projet', defect: 'Défaut', sheet: 'Google Sheet', lists: 'Listes',
-      floor_plan: 'Plan d’étage', referentiel: 'Référentiel', google_account: 'Compte Google', google_sheet: 'Google Sheet' },
+      floor_plan: 'Plan d’étage', lot_schedule: 'Planning des lots', referentiel: 'Référentiel', google_account: 'Compte Google', google_sheet: 'Google Sheet' },
     common: {
       save: 'Enregistrer', cancel: 'Annuler', add: 'Ajouter', edit: 'Modifier', delete: 'Supprimer', close: 'Fermer',
       confirm: 'Confirmer', loading: 'Chargement…', none: 'Aucun', all: 'Tous', search: 'Rechercher', yes: 'Oui', no: 'Non',

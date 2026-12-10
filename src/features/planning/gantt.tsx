@@ -47,10 +47,19 @@ function months(from: number, to: number) {
  * Gantt of the work lots, by day, week or month. Rows follow the site order of the lots (first in → last out),
  * grouped by phase. Each bar is filled with the lot's real progress. editable: click a row to set its dates.
  */
-export function Gantt({ rows, deadline = null, onEdit, showEmpty = false }: { rows: GanttRow[]; deadline?: string | null; onEdit?: (r: GanttRow) => void; showEmpty?: boolean }) {
-  const [scale, setScale] = useState<Scale>('semaine');
+export function Gantt({ rows, deadline = null, onEdit, showEmpty = false, defaultScale = 'semaine' }: {
+  rows: GanttRow[]; deadline?: string | null; onEdit?: (r: GanttRow) => void; showEmpty?: boolean; defaultScale?: Scale;
+}) {
+  const [scale, setScale] = useState<Scale>(defaultScale);
   const [phase, setPhase] = useState<0 | 1 | 2>(0);
   const scroller = useRef<HTMLDivElement>(null);
+  const [boxW, setBoxW] = useState(0);
+  // Width available, so the Months view can fit the whole project without scrolling.
+  useEffect(() => {
+    const el = scroller.current; if (!el) return;
+    const ro = new ResizeObserver(() => setBoxW(el.clientWidth)); ro.observe(el); setBoxW(el.clientWidth);
+    return () => ro.disconnect();
+  }, [rows.length]);
   const today = todayDay();
   const end = deadline ? toDay(deadline) : null; // final deadline of the works
 
@@ -63,10 +72,11 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false }: { ro
     if (b - a < 20) b = a + 20;
     if (scale === 'jour') { a -= 2; b += 2; }
     if (scale === 'semaine') { a -= weekday(a) + 7; b += 13 - weekday(b); }
-    if (scale === 'mois') { a = monthStart(a); b = nextMonth(nextMonth(b)) - 1; }
+    if (scale === 'mois') { a = monthStart(a); b = nextMonth(b) - 1; }
     return { from: a, to: b };
   }, [dated.map((r) => `${r.start}${r.end}`).join(), scale, today, end]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ppd = PPD[scale], width = (to - from + 1) * ppd;
+  const days = to - from + 1;
+  const ppd = scale === 'mois' && boxW > LABEL_W ? Math.max(1.5, (boxW - LABEL_W - 2) / days) : PPD[scale], width = days * ppd;
   const cols = units(scale, from, to);
   const x = (d: number) => (d - from) * ppd;
 
@@ -108,10 +118,10 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false }: { ro
                   ))}
                 </div>
                 {today >= from && today <= to ? (
-                  <span className="absolute -bottom-px z-10 -translate-x-1/2 rounded-full bg-accent px-1.5 text-[10px] leading-4 font-semibold text-white" style={{ left: x(today) + ppd / 2 }}>Aujourd’hui</span>
+                  <span className="absolute -bottom-px z-10 -translate-x-1/2 rounded-full bg-accent px-1.5 text-[10px] leading-4 font-semibold text-white" style={{ left: Math.max(x(today) + ppd / 2, 34) }}>Aujourd’hui</span>
                 ) : null}
                 {end != null && end >= from && end <= to ? (
-                  <span className="absolute -bottom-px z-10 -translate-x-1/2 rounded-full bg-bad px-1.5 text-[10px] leading-4 font-semibold whitespace-nowrap text-white" style={{ left: x(end) + ppd }}>Fin des travaux</span>
+                  <span className="absolute -bottom-px z-10 -translate-x-full rounded-full bg-bad px-1.5 text-[10px] leading-4 font-semibold whitespace-nowrap text-white" style={{ left: x(end) + ppd }}>Fin des travaux</span>
                 ) : null}
               </div>
             </div>
