@@ -295,7 +295,7 @@ export const settings = pgTable('settings', {
 }, (t) => [unique('settings_key').on(t.projectId, t.key).nullsNotDistinct()]);
 
 // ---------- Floor plans ----------
-export type PlanZone = { id: string; number: string | null; room_id: string | null; polys: [number, number][][]; c: [number, number]; typo?: string };
+export type PlanZone = { id: string; number: string | null; room_id: string | null; polys: [number, number][][]; c: [number, number]; typo?: string; lp?: [number, number] };
 
 export const floorPlans = pgTable('floor_plans', {
   id: id(),

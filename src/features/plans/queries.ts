@@ -20,7 +20,7 @@ export async function listPlans(ctx: Ctx & { project: Project }, id?: string): P
     zones: plan.zones.map((z) => {
       const room = z.room_id ? byId.get(z.room_id) : undefined;
       const visible = !!room && !room.archivedAt && (edit || canSeeRoom(ctx, room));
-      return { id: z.id, polys: z.polys, c: z.c, typo: z.typo ?? null, number: visible ? room!.number : edit ? z.number : null,
+      return { id: z.id, polys: z.polys, c: z.c, lp: z.lp ?? null, typo: z.typo ?? null, number: visible ? room!.number : edit ? z.number : null,
         room_id: visible ? room!.id : null, status: visible ? room!.status : null, closed: visible && room!.pasOuverte };
     }),
   }));

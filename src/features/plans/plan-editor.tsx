@@ -10,10 +10,23 @@ import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field, Input, Select } from '@/components/ui/field';
 import { t } from '@/lib/i18n';
 import { savePlanAction } from './actions';
-import { PanZoomSvg, zonePath, type ViewPlan, type ViewZone } from './plan-svg';
+import { PanZoomSvg, zonePath, type PlanPoint, type ViewPlan, type ViewZone } from './plan-svg';
 
 type Mode = 'number' | 'merge' | 'delete';
-type Z = Pick<ViewZone, 'id' | 'number' | 'polys' | 'c' | 'typo'>;
+type Z = Pick<ViewZone, 'id' | 'number' | 'polys' | 'c' | 'typo' | 'lp'>;
+/** Zone made by a long press on an empty spot: a small square around the number, id « pt_… ». */
+const isPoint = (z: Z) => z.id.startsWith('pt_');
+const R = 0.012;
+const pointPolys = (p: PlanPoint, W: number, H: number): [number, number][][] => {
+  const rx = R, ry = (R * W) / H, cl = (v: number) => Math.min(1, Math.max(0, v));
+  return [[[cl(p.x - rx), cl(p.y - ry)], [cl(p.x + rx), cl(p.y - ry)], [cl(p.x + rx), cl(p.y + ry)], [cl(p.x - rx), cl(p.y + ry)]]];
+};
+/** Gives number n to zone id (null = remove): the same number leaves any other zone; point zones without a number disappear. */
+function assign(zs: Z[], id: string, n: string | null): Z[] {
+  const k = n?.toLowerCase();
+  return zs.map((x) => (x.id === id ? { ...x, number: n, ...(n ? {} : { lp: null }) } : k && x.number?.toLowerCase() === k ? { ...x, number: null } : x))
+    .filter((x) => x.number || !isPoint(x));
+}
 
 /** « 101 » → « 102 », « B-09 » → « B-10 » (keeps prefix and zero padding). */
 export function nextNumber(n: string) {
@@ -30,8 +43,9 @@ const center = (polys: [number, number][][]): [number, number] => {
 
 export function PlanEditor({ plan, floors, canCreate }: { plan: ViewPlan; floors: { id: string; name: string }[]; canCreate: boolean }) {
   const router = useRouter();
+  const W = plan.width, H = plan.height;
   const draftKey = `planDraft:${plan.id}`;
-  const initial: Z[] = useMemo(() => plan.zones.map(({ id, number, polys, c, typo }) => ({ id, number, polys, c, typo })), [plan.zones]);
+  const initial: Z[] = useMemo(() => plan.zones.map(({ id, number, polys, c, typo, lp }) => ({ id, number, polys, c, typo, lp })), [plan.zones]);
   const [zones, setZones] = useState<Z[]>(initial);
   const [history, setHistory] = useState<Z[][]>([]);
   const [mode, setMode] = useState<Mode>('number');
@@ -42,6 +56,9 @@ export function PlanEditor({ plan, floors, canCreate }: { plan: ViewPlan; floors
   const [missing, setMissing] = useState<string[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState(false);
+  /** Long press: the zone pressed (or a new spot) and where. */
+  const [press, setPress] = useState<{ id: string | null; p: PlanPoint } | null>(null);
+  const [moving, setMoving] = useState<string | null>(null);
 
   useEffect(() => {
     try { const d = localStorage.getItem(draftKey); if (d) { setZones(JSON.parse(d)); setDraft(true); } } catch { /* storage unavailable */ }
@@ -58,6 +75,7 @@ export function PlanEditor({ plan, floors, canCreate }: { plan: ViewPlan; floors
   }, [zones]);
 
   function tap(id: string) {
+    if (moving) return; // the next press places the number being moved (place())
     const z = zones.find((x) => x.id === id); if (!z) return;
     if (mode === 'delete') { commit(zones.filter((x) => x.id !== id)); return; }
     if (mode === 'merge') { setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])); return; }
@@ -73,13 +91,34 @@ export function PlanEditor({ plan, floors, canCreate }: { plan: ViewPlan; floors
     const [first, ...rest] = picked.map((id) => zones.find((z) => z.id === id)!);
     const polys = [first, ...rest].flatMap((z) => z.polys).slice(0, 20);
     const number = first.number || rest.find((z) => z.number)?.number || null;
-    commit(zones.filter((z) => !rest.some((r) => r.id === z.id)).map((z) => (z.id === first.id ? { ...z, polys, c: center(polys), number } : z)));
+    commit(zones.filter((z) => !rest.some((r) => r.id === z.id)).map((z) => (z.id === first.id ? { ...z, polys, c: center(polys), lp: null, number } : z)));
     setPicked([]);
   }
-  async function save(createMissing = false) {
+  /** Long-press changes are saved right away (same save as the Enregistrer button). */
+  function apply(nz: Z[]) { commit(nz); void save(false, nz); }
+  function place(p: PlanPoint) {
+    const id = moving; setMoving(null);
+    const z = zones.find((x) => x.id === id); if (!z) return;
+    apply(zones.map((x) => (x.id === z.id ? { ...x, lp: [p.x, p.y], c: [p.x, p.y], ...(isPoint(x) ? { polys: pointPolys(p, W, H) } : {}) } : x)));
+  }
+  function pressSave(n: string | null) {
+    if (!press) return;
+    const z = press.id ? zones.find((x) => x.id === press.id) : null;
+    setPress(null);
+    if (z) {
+      if ((z.number || null) === n) return;
+      if (n && zones.some((x) => x.id !== z.id && x.number?.toLowerCase() === n.toLowerCase())) toast(t('plans.moved', { n }));
+      apply(assign(zones, z.id, n));
+    } else if (n) {
+      const id = `pt_${crypto.randomUUID()}`;
+      if (zones.some((x) => x.number?.toLowerCase() === n.toLowerCase())) toast(t('plans.moved', { n }));
+      apply(assign([...zones, { id, number: null, polys: pointPolys(press.p, W, H), c: [press.p.x, press.p.y], lp: [press.p.x, press.p.y], typo: null }], id, n));
+    }
+  }
+  async function save(createMissing = false, zs: Z[] = zones) {
     if (!floorId && createMissing) { toast.error(t('plans.chooseFloor')); return; }
     setSaving(true);
-    const r = await savePlanAction(plan.id, { label: plan.label, floor_id: floorId || null, zones: zones.map(({ id, number, polys, typo }) => ({ id, number, polys, typo })), createMissing });
+    const r = await savePlanAction(plan.id, { label: plan.label, floor_id: floorId || null, zones: zs.map(({ id, number, polys, typo, lp }) => ({ id, number, polys, typo, lp: lp ?? null })), createMissing });
     setSaving(false);
     if (!r.ok) {
       const m = (r.details as { missing?: string[] } | undefined)?.missing;
@@ -92,7 +131,6 @@ export function PlanEditor({ plan, floors, canCreate }: { plan: ViewPlan; floors
     router.refresh();
   }
 
-  const W = plan.width, H = plan.height;
   const view: ViewPlan = { ...plan, zones: zones.map((z) => ({ ...z, room_id: null, status: null, typo: z.typo ?? null })) };
   return (
     <>
@@ -116,19 +154,45 @@ export function PlanEditor({ plan, floors, canCreate }: { plan: ViewPlan; floors
           <Button variant="primary" disabled={saving || dups.length > 0} onClick={() => save(false)}>{t('common.save')}</Button>
         </div>
         <p className="mt-2 text-sm text-ink-2">{t(`plans.hint_${mode}`)}</p>
+        <p className="text-sm text-ink-2">{t('plans.pressHint')}</p>
         <p className="text-sm font-semibold">{t('plans.count', { n: numbered, total: zones.length })}{dups.length ? <span className="text-bad"> · {t('plans.dups', { list: dups.join(', ') })}</span> : null}</p>
       </Card>
-      <PanZoomSvg plan={view} onTap={tap} renderZone={(z, fs) => {
+      {moving ? (
+        <Note>{t('plans.moveHint', { n: zones.find((x) => x.id === moving)?.number ?? '' })} <Button size="sm" onClick={() => setMoving(null)}>{t('common.cancel')}</Button></Note>
+      ) : null}
+      <PanZoomSvg plan={view} big onTap={tap}
+        onPoint={(p) => { if (moving) place(p); }}
+        onLongPress={(p, id) => { if (!moving && !saving) setPress({ id, p }); }}
+        renderZone={(z, fs) => {
         const on = picked.includes(z.id), dup = !!z.number && dups.includes(z.number.toLowerCase());
         return (
           <g key={z.id} data-zone={z.id} className="cursor-pointer">
-            <path d={zonePath(z, W, H)} fill={on ? 'rgba(9,105,218,.45)' : dup ? 'rgba(207,34,46,.35)' : z.number ? 'rgba(26,127,55,.25)' : 'rgba(232,113,10,.18)'}
-              stroke={on ? '#0969da' : '#1f2328'} strokeWidth={fs / (on ? 6 : 14)} />
+            {z.id.startsWith('pt_') ? <path d={zonePath(z, W, H)} fill={dup ? 'rgba(207,34,46,.35)' : 'transparent'} stroke="none" /> : (
+              <path d={zonePath(z, W, H)} fill={on ? 'rgba(9,105,218,.45)' : dup ? 'rgba(207,34,46,.35)' : z.number ? 'rgba(26,127,55,.25)' : 'rgba(232,113,10,.18)'}
+                stroke={on ? '#0969da' : '#1f2328'} strokeWidth={fs / (on ? 6 : 14)} />
+            )}
             {z.number ? <text x={z.c[0] * W} y={z.c[1] * H} fontSize={fs} textAnchor="middle" dominantBaseline="central" fontFamily="ui-monospace, monospace" fontWeight="700" fill="#1f2328">{z.number}</text> : null}
           </g>
         );
       }} />
 
+      <Dialog open={!!press} onClose={() => setPress(null)} title={t('plans.pressTitle')}>
+        {press ? (() => {
+          const z = press.id ? zones.find((x) => x.id === press.id) : null;
+          return (
+            <form onSubmit={(e) => { e.preventDefault(); pressSave(String(new FormData(e.currentTarget).get('n') || '').trim() || null); }}>
+              {!z ? <p className="text-sm text-ink-2">{t('plans.pressNew')}</p> : null}
+              <Field label={t('rooms.number')}><Input name="n" defaultValue={z?.number ?? ''} autoFocus maxLength={20} inputMode="text" placeholder="101" /></Field>
+              <DialogActions>
+                <Button variant="primary" type="submit">{t('common.save')}</Button>
+                {z?.number ? <Button onClick={() => { setPress(null); setMoving(z.id); }}>{t('plans.move')}</Button> : null}
+                {z?.number ? <Button variant="danger" onClick={() => pressSave(null)}>{t('plans.deleteNumber')}</Button> : null}
+                <Button onClick={() => setPress(null)}>{t('common.cancel')}</Button>
+              </DialogActions>
+            </form>
+          );
+        })() : null}
+      </Dialog>
       <Dialog open={!!rename} onClose={() => setRename(null)} title={t('plans.zoneTitle')}>
         {rename ? (
           <form onSubmit={(e) => {

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t } from '@/lib/i18n';
 
-export type ViewZone = { id: string; number: string | null; room_id: string | null; polys: [number, number][][]; c: [number, number]; status: string | null; typo?: string | null; closed?: boolean };
+export type ViewZone = { id: string; number: string | null; room_id: string | null; polys: [number, number][][]; c: [number, number]; lp?: [number, number] | null; status: string | null; typo?: string | null; closed?: boolean };
 export type ViewPlan = { id: string; label: string; floorName: string | null; floorId: string | null; width: number; height: number; bgFileId: string | null; zones: ViewZone[] };
 
 export const zonePath = (z: { polys: [number, number][][] }, W: number, H: number) =>
@@ -28,17 +28,39 @@ function zonesBox(zones: ViewZone[], W: number, H: number) {
   return { x: (x0 - m) * W, y: (y0 - m) * H, w: (x1 - x0 + 2 * m) * W, h: (y1 - y0 + 2 * m) * H };
 }
 
-/** Zoom (wheel, pinch, buttons) and pan (drag). onTap(zone id) for a press without dragging. */
-export function PanZoomSvg({ plan, onTap, renderZone, overlay }: {
-  plan: ViewPlan; onTap?: (zoneId: string) => void; renderZone: (z: ViewZone, fs: number) => ReactNode; overlay?: ReactNode;
+/** Point of the plan, 0–1 on each axis (same unit as the zone polygons). */
+export type PlanPoint = { x: number; y: number };
+const LONG_PRESS_MS = 550;
+/** On phones the plan opens this much zoomed in, so it fills the screen (pinch out or ⟲ to see it all). */
+const PHONE_ZOOM = 1.8;
+const phoneQuery = '(max-width: 767px)';
+const phoneBox = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x + (b.w - b.w / PHONE_ZOOM) / 2, y: b.y, w: b.w / PHONE_ZOOM, h: b.h });
+
+/**
+ * Zoom (wheel, pinch, buttons) and pan (drag). onTap(zone id) for a press without dragging.
+ * onPoint(point, zone id) for any such press; onLongPress(point, zone id) for a still press of LONG_PRESS_MS
+ * (right-click with a mouse) — never fired while panning or pinching.
+ */
+export function PanZoomSvg({ plan, big = false, onTap, onPoint, onLongPress, renderZone, overlay }: {
+  /** big: larger on phones (numbering editor only). */
+  plan: ViewPlan; big?: boolean; onTap?: (zoneId: string) => void; onPoint?: (p: PlanPoint, zoneId: string | null) => void;
+  onLongPress?: (p: PlanPoint, zoneId: string | null) => void; renderZone: (z: ViewZone, fs: number) => ReactNode; overlay?: ReactNode;
 }) {
   const W = plan.width, H = plan.height;
-  const fit = useMemo(() => zonesBox(plan.zones, W, H), [plan.zones, W, H]);
-  const [vb, setVb] = useState(fit);
+  const full = useMemo(() => zonesBox(plan.zones, W, H), [plan.id, W, H]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [phone, setPhone] = useState(false);
+  const fit = phone ? phoneBox(full) : full;
+  const [vb, setVb] = useState(full);
   const vbRef = useRef(vb); vbRef.current = vb;
   const svgRef = useRef<SVGSVGElement>(null);
   const fs = useMemo(() => fontSize(plan.zones, W, H), [plan.zones, W, H]);
-  useEffect(() => { setVb(fit); }, [plan.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const mq = window.matchMedia(phoneQuery);
+    const on = () => setPhone(big && mq.matches);
+    on(); mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [big]);
+  useEffect(() => { setVb(phone ? phoneBox(full) : full); }, [plan.id, phone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toSvg = (cx: number, cy: number) => {
     const m = svgRef.current?.getScreenCTM(); const v = vbRef.current;
@@ -60,15 +82,51 @@ export function PanZoomSvg({ plan, onTap, renderZone, overlay }: {
   }, [zoom]);
 
   const g = useRef({ pts: new Map<number, { x: number; y: number }>(), start: null as null | { x: number; y: number; vb: typeof vb }, moved: 0,
-    pinch: null as null | { d: number; w: number }, target: null as Element | null, at: 0, slop: 6 });
+    pinch: null as null | { d: number; w: number }, target: null as Element | null, at: 0, slop: 6,
+    timer: 0 as number | ReturnType<typeof setTimeout>, longDone: false, mouse: false });
+  const stopLong = () => { const s = g.current; if (s.timer) clearTimeout(s.timer); s.timer = 0; };
+  useEffect(() => stopLong, []);
+  /** Screen point → plan point (0–1), and the zone under it. */
+  const hit = (cx: number, cy: number, target: Element | null) => {
+    const p = toSvg(cx, cy);
+    const zone = target?.closest('[data-zone]')?.getAttribute('data-zone') ?? null;
+    return { p: { x: Math.min(1, Math.max(0, p.x / W)), y: Math.min(1, Math.max(0, p.y / H)) }, zone, inside: p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H };
+  };
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-line bg-white" style={{ aspectRatio: `${fit.w} / ${fit.h}`, maxHeight: '75vh' }}>
+    // Editor on phones (big): edge to edge (cancels the page side padding) and up to the screen height; desktop unchanged.
+    <div className={big ? 'relative -mx-4 overflow-hidden border-y border-line bg-white md:mx-0 md:rounded-xl md:border' : 'relative overflow-hidden rounded-xl border border-line bg-white'}
+      style={{ aspectRatio: `${fit.w} / ${fit.h}`, maxHeight: phone ? 'calc(100dvh - 5rem)' : '75vh' }}>
       <svg ref={svgRef} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet" className="size-full touch-none select-none"
+        style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }}
+        onContextMenu={(e) => {
+          e.preventDefault(); // no browser menu on long press / right-click
+          const s = g.current;
+          if (!onLongPress || !s.mouse || s.longDone) return; // touch long press is handled by the timer
+          const h = hit(e.clientX, e.clientY, e.target as Element);
+          if (h.inside) onLongPress(h.p, h.zone);
+        }}
         onPointerDown={(e) => {
-          const s = g.current; s.slop = e.pointerType === 'mouse' ? 6 : 14;
+          const s = g.current; s.slop = e.pointerType === 'mouse' ? 6 : 14; s.mouse = e.pointerType === 'mouse';
+          if (e.pointerType === 'mouse' && e.button !== 0) return; // right-click: contextmenu above
+          if (e.isPrimary) s.pts.clear(); // first finger: forget any pointer whose release was never seen
           s.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (s.pts.size === 1) { s.start = { x: e.clientX, y: e.clientY, vb: { ...vbRef.current } }; s.moved = 0; s.target = e.target as Element; s.at = Date.now(); }
+          stopLong();
+          if (s.pts.size === 1) {
+            s.start = { x: e.clientX, y: e.clientY, vb: { ...vbRef.current } }; s.moved = 0; s.target = e.target as Element; s.at = Date.now(); s.longDone = false;
+            if (onLongPress) {
+              const cx = e.clientX, cy = e.clientY, target = e.target as Element;
+              s.timer = setTimeout(() => {
+                s.timer = 0;
+                if (s.pts.size !== 1 || s.moved >= s.slop) return;
+                const h = hit(cx, cy, target); if (!h.inside) return;
+                // The gesture ends here: the release may land on the dialog that opens, not on the plan.
+                s.longDone = true; s.pts.clear(); s.start = null; s.pinch = null;
+                try { navigator.vibrate?.(15); } catch { /* not supported */ }
+                onLongPress(h.p, h.zone);
+              }, LONG_PRESS_MS);
+            }
+          }
           if (s.pts.size === 2) { const [a, b] = [...s.pts.values()]; s.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), w: vbRef.current.w }; s.moved = 99; }
         }}
         onPointerMove={(e) => {
@@ -81,18 +139,21 @@ export function PanZoomSvg({ plan, onTap, renderZone, overlay }: {
           }
           if (!s.start) return;
           s.moved = Math.max(s.moved, Math.hypot(e.clientX - s.start.x, e.clientY - s.start.y));
-          if (s.moved < s.slop) return;
+          if (s.moved < s.slop || s.longDone) return;
+          stopLong();
           const r = svgRef.current!.getBoundingClientRect(), k = Math.max(s.start.vb.w / r.width, s.start.vb.h / r.height);
           setVb({ ...s.start.vb, x: s.start.vb.x - (e.clientX - s.start.x) * k, y: s.start.vb.y - (e.clientY - s.start.y) * k });
         }}
         onPointerUp={(e) => {
-          const s = g.current;
-          const tap = s.pts.size === 1 && s.moved < s.slop && s.start && Date.now() - s.at < 500;
+          const s = g.current; stopLong();
+          const tap = s.pts.size === 1 && s.moved < s.slop && s.start && Date.now() - s.at < 500 && !s.longDone;
           s.pts.delete(e.pointerId); if (s.pts.size < 2) s.pinch = null; if (!s.pts.size) s.start = null;
-          const zone = tap && s.target ? s.target.closest('[data-zone]') : null;
-          if (zone && onTap) onTap(zone.getAttribute('data-zone')!);
+          if (!tap) return;
+          const h = hit(e.clientX, e.clientY, s.target);
+          if (onPoint && h.inside) onPoint(h.p, h.zone);
+          if (h.zone && onTap) onTap(h.zone);
         }}
-        onPointerCancel={(e) => { const s = g.current; s.pts.delete(e.pointerId); s.start = null; s.pinch = null; }}
+        onPointerCancel={(e) => { const s = g.current; stopLong(); s.pts.delete(e.pointerId); s.start = null; s.pinch = null; }}
       >
         <rect x="0" y="0" width={W} height={H} fill="#fff" />
         {plan.bgFileId ? <image href={`/api/files/${plan.bgFileId}`} x="0" y="0" width={W} height={H} preserveAspectRatio="none" /> : null}

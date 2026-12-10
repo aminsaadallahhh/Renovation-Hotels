@@ -70,7 +70,8 @@ export async function importPlansAction(form: FormData) {
           if (number) { const room = await roomByNumber(tx, p.id, number); if (room) { roomId = room.id; summary.linked++; } }
           else if (oldZones.get(id)?.room_id) { roomId = oldZones.get(id)!.room_id; number = oldZones.get(id)!.number; summary.kept++; }
           const typo = z.typo != null && String(z.typo).trim() ? String(z.typo).trim().slice(0, 60) : oldZones.get(id)?.typo;
-          zones.push({ id, number, room_id: roomId, polys, c: centroid(polys), ...(typo ? { typo } : {}) });
+          const lp = oldZones.get(id)?.lp;
+          zones.push({ id, number, room_id: roomId, polys, c: lp ?? centroid(polys), ...(lp ? { lp } : {}), ...(typo ? { typo } : {}) });
         }
         const src = data.sourceFile ? String(data.sourceFile).slice(0, 200) : null;
         if (old) await tx.update(floorPlans).set({ label, floorId, width: w, height: h, zones, sourceFile: src, updatedAt: new Date() }).where(eq(floorPlans.id, old.id));
@@ -84,7 +85,7 @@ export async function importPlansAction(form: FormData) {
 }
 
 /** Saves the editor's work: the full list of zones (numbers, merges, deletions). Creating missing rooms = admin only. */
-export async function savePlanAction(id: string, body: { label?: string; floor_id?: string | null; zones: { id: string; number: string | null; polys: [number, number][][]; typo?: string | null }[]; createMissing?: boolean }) {
+export async function savePlanAction(id: string, body: { label?: string; floor_id?: string | null; zones: { id: string; number: string | null; polys: [number, number][][]; typo?: string | null; lp?: [number, number] | null }[]; createMissing?: boolean }) {
   return act(async () => {
     const ctx = await actionCtx('number_plans');
     const p = ctx.project;
@@ -112,7 +113,9 @@ export async function savePlanAction(id: string, body: { label?: string; floor_i
       const room = number ? await roomByNumber(ctx.db, p.id, number) : undefined;
       if (number && !room) missing.push(number);
       const typo = z.typo != null && String(z.typo).trim() ? String(z.typo).trim().slice(0, 60) : null;
-      zones.push({ id: String(z.id || crypto.randomUUID()).slice(0, 60), number, room_id: room?.id ?? null, polys, c: centroid(polys), ...(typo ? { typo } : {}) });
+      // lp = where the number was placed by hand (long press); the number is drawn there instead of the zone centre.
+      const lp = Array.isArray(z.lp) && z.lp.length === 2 && z.lp.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1) ? [r5(z.lp[0]), r5(z.lp[1])] as [number, number] : null;
+      zones.push({ id: String(z.id || crypto.randomUUID()).slice(0, 60), number, room_id: room?.id ?? null, polys, c: lp ?? centroid(polys), ...(lp ? { lp } : {}), ...(typo ? { typo } : {}) });
     }
     return ctx.db.transaction(async (tx) => {
       let created = 0;

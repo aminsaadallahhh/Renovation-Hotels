@@ -182,6 +182,8 @@ export const fr = {
       hint_number: 'Tapez le premier numéro (ex. 101), puis cliquez les zones dans l’ordre : 101, 102, 103… Champ vide + clic sur une zone = renommer ou effacer son numéro.',
       hint_merge: 'Cliquez les zones à réunir (elles passent en bleu), puis « Fusionner ».', hint_delete: 'Chaque clic supprime la zone touchée. « Annuler » la fait revenir.',
       mergeBtn: 'Fusionner ({n})', moved: 'Le n° {n} a été retiré de l’autre zone', zoneTitle: 'Numéro de la zone', clearNumber: 'Effacer le numéro',
+      pressTitle: 'Numéro de chambre', pressNew: 'Nouveau numéro à cet endroit', move: 'Déplacer', moveHint: 'Touchez le nouvel emplacement du n° {n}', deleteNumber: 'Supprimer',
+      pressHint: 'Appui long (clic droit sur ordinateur) sur le plan : ajouter, modifier, déplacer ou supprimer un numéro. Enregistré aussitôt.',
       saved: 'Plan enregistré : {n} / {total} zones numérotées', created: '{n} chambre(s) créée(s)', chooseFloor: 'Choisissez l’étage du plan avant d’enregistrer',
       missingTitle: '{n} chambre(s) n’existent pas encore', missingText: 'Chambres {list} : elles seront créées sur l’étage « {floor} ».', createAndSave: 'Créer et enregistrer',
       viewHint: 'Molette ou deux doigts pour zoomer, glisser pour se déplacer. Cliquez une chambre pour ouvrir sa fiche.',
