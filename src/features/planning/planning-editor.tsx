@@ -6,16 +6,16 @@ import { Field, FormError, Input } from '@/components/ui/field';
 import { phaseName } from '@/features/client/ui';
 import { useAction } from '@/lib/use-action';
 import { saveLotDatesAction } from './actions';
-import { Gantt, type GanttRow } from './gantt';
+import { Gantt, fmtShort, type GanttRow } from './gantt';
 
 /** Planning page of the management interface: the Gantt, and a click on a lot sets its dates. */
-export function PlanningEditor({ rows, canEdit }: { rows: GanttRow[]; canEdit: boolean }) {
+export function PlanningEditor({ rows, deadline, canEdit }: { rows: GanttRow[]; deadline: string | null; canEdit: boolean }) {
   const [edit, setEdit] = useState<GanttRow | null>(null);
   const { run, pending, error, setError } = useAction(saveLotDatesAction, { success: 'Planning enregistré' });
   const close = () => { setEdit(null); setError(null); };
   return (
     <>
-      <Gantt rows={rows} showEmpty={canEdit} onEdit={canEdit ? setEdit : undefined} />
+      <Gantt rows={rows} deadline={deadline} showEmpty={canEdit} onEdit={canEdit ? setEdit : undefined} />
       <Dialog open={!!edit} onClose={close} title={edit ? `${edit.label} · ${phaseName(edit.phase)}` : ''}>
         {edit ? (
           <form onSubmit={async (e) => {
@@ -27,7 +27,7 @@ export function PlanningEditor({ rows, canEdit }: { rows: GanttRow[]; canEdit: b
             <FormError error={error} />
             <div className="grid grid-cols-2 gap-3">
               <Field label="Début" required><Input type="date" name="start" defaultValue={edit.start ?? ''} required /></Field>
-              <Field label="Fin" required><Input type="date" name="end" defaultValue={edit.end ?? ''} required /></Field>
+              <Field label="Fin" required hint={deadline ? `Fin des travaux : ${fmtShort(deadline)}` : undefined}><Input type="date" name="end" defaultValue={edit.end ?? ''} max={deadline ?? undefined} required /></Field>
             </div>
             <DialogActions>
               <Button variant="primary" type="submit" disabled={pending}>Enregistrer</Button>

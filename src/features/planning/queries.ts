@@ -9,7 +9,7 @@ import type { GanttRow } from './gantt';
  * One row per lot and phase: planned dates (if any) and the real progress of that lot in that phase
  * (same figures as the client portal: counts only, nothing internal).
  */
-export async function planning(ctx: Ctx & { project: Project }): Promise<GanttRow[]> {
+export async function planning(ctx: Ctx & { project: Project }): Promise<{ rows: GanttRow[]; deadline: string | null }> {
   const [rows, portal] = await Promise.all([
     ctx.db.select().from(lotSchedule).where(eq(lotSchedule.projectId, ctx.project.id)),
     clientPortal(ctx),
@@ -23,5 +23,6 @@ export async function planning(ctx: Ctx & { project: Project }): Promise<GanttRo
       out.push({ phase, code, label, start: d?.startDate ?? null, end: d?.endDate ?? null, pct: pct.get(code) ?? null });
     }
   }
-  return out;
+  // Final deadline of the works = the project's planned end date (Paramètres → Date de fin prévue).
+  return { rows: out, deadline: ctx.project.endDate ?? null };
 }

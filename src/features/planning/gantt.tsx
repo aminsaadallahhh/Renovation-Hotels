@@ -47,23 +47,25 @@ function months(from: number, to: number) {
  * Gantt of the work lots, by day, week or month. Rows follow the site order of the lots (first in → last out),
  * grouped by phase. Each bar is filled with the lot's real progress. editable: click a row to set its dates.
  */
-export function Gantt({ rows, onEdit, showEmpty = false }: { rows: GanttRow[]; onEdit?: (r: GanttRow) => void; showEmpty?: boolean }) {
+export function Gantt({ rows, deadline = null, onEdit, showEmpty = false }: { rows: GanttRow[]; deadline?: string | null; onEdit?: (r: GanttRow) => void; showEmpty?: boolean }) {
   const [scale, setScale] = useState<Scale>('semaine');
   const [phase, setPhase] = useState<0 | 1 | 2>(0);
   const scroller = useRef<HTMLDivElement>(null);
   const today = todayDay();
+  const end = deadline ? toDay(deadline) : null; // final deadline of the works
 
   const shown = rows.filter((r) => (phase === 0 || r.phase === phase) && (showEmpty || (r.start && r.end)));
   const dated = shown.filter((r) => r.start && r.end);
   const { from, to } = useMemo(() => {
     const s = dated.map((r) => toDay(r.start!)), e = dated.map((r) => toDay(r.end!));
     let a = s.length ? Math.min(...s) : today, b = e.length ? Math.max(...e) : today + 30;
+    if (end != null) b = Math.max(b, end); // the deadline is always in view
     if (b - a < 20) b = a + 20;
     if (scale === 'jour') { a -= 2; b += 2; }
     if (scale === 'semaine') { a -= weekday(a) + 7; b += 13 - weekday(b); }
     if (scale === 'mois') { a = monthStart(a); b = nextMonth(nextMonth(b)) - 1; }
     return { from: a, to: b };
-  }, [dated.map((r) => `${r.start}${r.end}`).join(), scale, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dated.map((r) => `${r.start}${r.end}`).join(), scale, today, end]); // eslint-disable-line react-hooks/exhaustive-deps
   const ppd = PPD[scale], width = (to - from + 1) * ppd;
   const cols = units(scale, from, to);
   const x = (d: number) => (d - from) * ppd;
@@ -108,6 +110,9 @@ export function Gantt({ rows, onEdit, showEmpty = false }: { rows: GanttRow[]; o
                 {today >= from && today <= to ? (
                   <span className="absolute -bottom-px z-10 -translate-x-1/2 rounded-full bg-accent px-1.5 text-[10px] leading-4 font-semibold text-white" style={{ left: x(today) + ppd / 2 }}>Aujourd’hui</span>
                 ) : null}
+                {end != null && end >= from && end <= to ? (
+                  <span className="absolute -bottom-px z-10 -translate-x-1/2 rounded-full bg-bad px-1.5 text-[10px] leading-4 font-semibold whitespace-nowrap text-white" style={{ left: x(end) + ppd }}>Fin des travaux</span>
+                ) : null}
               </div>
             </div>
 
@@ -118,6 +123,7 @@ export function Gantt({ rows, onEdit, showEmpty = false }: { rows: GanttRow[]; o
                 {cols.map((u) => <div key={u.from} className={cn('h-full border-l border-line/60 first:border-l-0', u.shade && 'bg-sunken/70')} style={{ width: u.days * ppd }} />)}
               </div>
               {today >= from && today <= to ? <div className="pointer-events-none absolute inset-y-0 z-10 w-px bg-accent" style={{ left: LABEL_W + x(today) + ppd / 2 }} /> : null}
+              {end != null && end >= from && end <= to ? <div className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-bad" style={{ left: LABEL_W + x(end) + ppd }} title={`Fin des travaux : ${fmtShort(deadline!)}`} /> : null}
               {groups.map((g) => (
                 <div key={g.p}>
                   <div className="relative flex border-b border-line bg-card/80" style={{ height: 36 }}>
@@ -126,7 +132,7 @@ export function Gantt({ rows, onEdit, showEmpty = false }: { rows: GanttRow[]; o
                   {g.rows.map((r) => {
                     const has = !!(r.start && r.end);
                     const left = has ? x(toDay(r.start!)) : 0, w = has ? (toDay(r.end!) - toDay(r.start!) + 1) * ppd : 0;
-                    const done = r.pct ?? 0;
+                    const done = r.pct ?? 0, late = has && end != null && toDay(r.end!) > end;
                     const tone = r.phase === 2 ? { track: 'bg-phase2-bg ring-1 ring-phase2/25', fill: 'bg-phase2' } : { track: 'bg-ok-bg ring-1 ring-ok/25', fill: 'bg-ok' };
                     const title = has ? `${r.label} · ${fmtShort(r.start!)} → ${fmtShort(r.end!)}${r.pct != null ? ` · ${r.pct} % réalisé` : ''}` : `${r.label} · pas encore planifié`;
                     const Tag = onEdit ? 'button' : 'div';
@@ -139,10 +145,11 @@ export function Gantt({ rows, onEdit, showEmpty = false }: { rows: GanttRow[]; o
                         <div className="relative" style={{ width }}>
                           {has ? (
                             <>
-                              <div className={cn('absolute top-1/2 h-6 -translate-y-1/2 overflow-hidden rounded-full', tone.track)} style={{ left, width: w }}>
+                              <div className={cn('absolute top-1/2 h-6 -translate-y-1/2 overflow-hidden rounded-full', tone.track, late && 'ring-2 ring-bad')} style={{ left, width: w }}>
                                 <div className={cn('h-full rounded-full', tone.fill)} style={{ width: `${done}%` }} />
                               </div>
-                              <span className="absolute top-1/2 -translate-y-1/2 pl-2 text-xs whitespace-nowrap text-ink-2 tabular-nums" style={{ left: left + w }}>
+                              <span className={cn('absolute top-1/2 -translate-y-1/2 pl-2 text-xs whitespace-nowrap tabular-nums', late ? 'font-semibold text-bad' : 'text-ink-2')} style={{ left: left + w }}>
+                                {late ? 'Après la fin des travaux · ' : ''}
                                 {scale === 'mois' ? '' : `${fmtShort(r.start!)} → ${fmtShort(r.end!)} · `}{r.pct != null ? `${r.pct} %` : '—'}
                               </span>
                             </>
@@ -159,7 +166,7 @@ export function Gantt({ rows, onEdit, showEmpty = false }: { rows: GanttRow[]; o
           </div>
         </div>
       )}
-      <p className="mt-3 text-xs text-ink-3">Barre = dates prévues du lot · partie pleine = avancement réel des chambres pour ce lot.</p>
+      <p className="mt-3 text-xs text-ink-3">Barre = dates prévues du lot · partie pleine = avancement réel des chambres pour ce lot{deadline ? ` · ligne rouge = fin des travaux (${fmtShort(deadline)})` : ''}.</p>
     </div>
   );
 }

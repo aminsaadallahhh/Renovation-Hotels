@@ -7,12 +7,12 @@ export const metadata = { title: 'Planning' };
 
 export default async function PlanningPage() {
   const ctx = await pageCtx('view_dashboard');
-  const rows = await planning(ctx);
+  const { rows, deadline } = await planning(ctx);
   const canEdit = hasPerm(ctx, 'manage_planning');
   return (
     <>
       <PageHead title="Planning des lots" subtitle={canEdit ? 'Cliquez un lot pour fixer ses dates de début et de fin. Les lots suivent l’ordre du chantier : le premier qui entre en haut, le dernier qui sort en bas.' : 'Dates prévues de chaque lot, dans l’ordre du chantier.'} />
-      <Card><PlanningEditor rows={rows} canEdit={canEdit} /></Card>
+      <Card><PlanningEditor rows={rows} deadline={deadline} canEdit={canEdit} /></Card>
     </>
   );
 }
