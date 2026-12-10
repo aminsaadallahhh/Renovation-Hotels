@@ -5,9 +5,9 @@ export const fr = {
     nav: {
       dashboard: 'Tableau de bord', structure: 'Structure de l’hôtel', rooms: 'Chambres',
       users: 'Utilisateurs', reports: 'Rapports', quant: 'Quantitatif', settings: 'Paramètres', audit: 'Journal d’activité', mytasks: 'Mes tâches', verify: 'À vérifier',
-      logout: 'Se déconnecter', menu: 'Menu',
+      logout: 'Se déconnecter', menu: 'Menu', clientPortal: 'Espace client',
     },
-    roles: { admin: 'Administrateur', chef_chantier: 'Manager', ouvrier: 'Ouvrier', client: 'Visiteur' },
+    roles: { admin: 'Administrateur', chef_chantier: 'Manager', ouvrier: 'Ouvrier', client: 'Client' },
     roomTypes: { standard: 'Standard', double: 'Double', triple: 'Triple', quintuple: 'Quintuple', familiale: 'Familiale', suite: 'Suite', duplex: 'Duplex', twin: 'Twin', pmr: 'PMR', autre: 'Autre' },
     priorities: { basse: 'Basse', moyenne: 'Moyenne', haute: 'Haute', critique: 'Critique' },
     roomStatuses: {

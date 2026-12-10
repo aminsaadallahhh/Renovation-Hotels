@@ -5,7 +5,7 @@ export const ROLE_LABELS: [string, string][] = [
   ['admin', 'Administrateur'],
   ['chef_chantier', 'Manager'],
   ['ouvrier', 'Ouvrier'],
-  ['client', 'Visiteur (consultation)'],
+  ['client', 'Client (avancement des travaux seulement)'],
 ];
 
 export const TRADES: [string, string][] = [

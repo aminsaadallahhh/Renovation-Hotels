@@ -8,7 +8,8 @@ import { switchHotelAction } from '@/features/projects/actions';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-export type NavItem = { href: string; label: string; badge?: number; also?: string[] };
+/** exact: active on that very page only, not on its sub-pages (e.g. the client overview /client); `also` still adds prefixes. */
+export type NavItem = { href: string; label: string; badge?: number; also?: string[]; exact?: boolean };
 type Hotel = { id: string; name: string; archived: boolean };
 
 export function Shell({ nav, hotels, current, canManage, user, archived, children }: {
@@ -28,7 +29,8 @@ export function Shell({ nav, hotels, current, canManage, user, archived, childre
     return () => document.removeEventListener('click', close);
   }, [menu]);
 
-  const active = (n: NavItem) => [n.href, ...(n.also || [])].some((h) => pathname === h || pathname.startsWith(`${h}/`));
+  const under = (h: string) => pathname === h || pathname.startsWith(`${h}/`);
+  const active = (n: NavItem) => (n.exact ? pathname === n.href : under(n.href)) || (n.also || []).some(under);
   const switchable = hotels.length > 1 || canManage;
 
   async function switchTo(id: string) {

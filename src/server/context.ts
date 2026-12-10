@@ -62,6 +62,8 @@ export async function pageCtx(permission?: Permission): Promise<Ctx & { project:
   const ctx = await getCtx();
   if (!ctx) redirect('/connexion');
   if (ctx.user.mustChangePassword) redirect('/mot-de-passe');
+  // The client only ever sees the client portal: every internal page sends them there.
+  if (ctx.user.role === 'client' && permission !== 'view_client_portal') redirect('/client');
   if (permission && !can(ctx.user.role, permission)) redirect('/');
   if (!ctx.project) throw new AppError(409, "Aucun hôtel : terminez d'abord la configuration");
   return ctx as Ctx & { project: Project };
@@ -74,6 +76,8 @@ export async function pageCtx(permission?: Permission): Promise<Ctx & { project:
 export async function actionCtx(permission?: Permission, { write = true } = {}): Promise<Ctx & { project: Project }> {
   const ctx = await getCtx();
   if (!ctx) throw new AppError(401, 'Connexion requise');
+  // The client portal is read-only: no internal action is ever allowed to a client.
+  if (ctx.user.role === 'client') throw forbidden();
   if (permission && !can(ctx.user.role, permission)) throw forbidden();
   if (!ctx.project) throw new AppError(409, "Aucun hôtel : terminez d'abord la configuration");
   if (write && ctx.project.archivedAt) {

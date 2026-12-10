@@ -25,6 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     p('view_dashboard') && { href: '/quantitatif', label: t('nav.quant') },
     p('manage_users') && { href: '/utilisateurs', label: t('nav.users') },
     p('view_audit') && { href: '/journal', label: t('nav.audit') },
+    p('view_client_portal') && { href: '/client', label: t('nav.clientPortal') },
     (p('manage_project') || p('number_plans')) && { href: '/parametres', label: t('nav.settings'), also: ['/plans', '/phases'] },
   ].filter(Boolean) as NavItem[];
 

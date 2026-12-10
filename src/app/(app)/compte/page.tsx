@@ -1,4 +1,5 @@
 import { Card, PageHead } from '@/components/ui/card';
+import { ThemeSwitch } from '@/components/theme-switch';
 import { PasswordForm } from '@/features/auth/login-form';
 import { t } from '@/lib/i18n';
 import { pageCtx } from '@/server/context';
@@ -20,6 +21,10 @@ export default async function AccountPage() {
         </dl>
         <h3>{t('password.title')}</h3>
         <PasswordForm />
+      </Card>
+      <Card className="max-w-lg">
+        <h2>Apparence</h2>
+        <ThemeSwitch />
       </Card>
     </>
   );

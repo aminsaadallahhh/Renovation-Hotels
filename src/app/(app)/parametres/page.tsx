@@ -2,6 +2,7 @@ import { and, count, eq, isNull } from 'drizzle-orm';
 import Link from 'next/link';
 import { Card, PageHead } from '@/components/ui/card';
 import { DEFAULT_RULES } from '@/domain/hebergement';
+import { ThemeSwitch } from '@/components/theme-switch';
 import { PasswordForm } from '@/features/auth/login-form';
 import { listPlans } from '@/features/plans/queries';
 import { PlansCard } from '@/features/plans/plans-card';
@@ -50,6 +51,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <PageHead title={t('settings.titleHotel', { h: p.hotelName })} subtitle={t('settings.perHotel')} />
       <div className="grid gap-4 md:grid-cols-2 [&>*]:mb-0">
         {admin ? <Card><h2>{t('settings.project')}</h2><ProjectForm p={p} /></Card> : null}
+        <Card>
+          <h2>Apparence</h2>
+          <p className="mb-3 text-sm text-ink-2">Mode clair ou sombre sur cet appareil. « Système » suit le réglage de l’ordinateur ou du téléphone.</p>
+          <ThemeSwitch />
+        </Card>
         <Card>
           <h2>{t('settings.account')}</h2>
           <dl className="mb-3 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">

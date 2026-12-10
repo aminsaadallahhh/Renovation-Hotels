@@ -28,7 +28,7 @@ export const PriorityPill = ({ priority }: { priority: string }) => <Pill tone={
 export const DefectPill = ({ status }: { status: string }) => <Pill tone={DEFECT_TONE[status]}>{t(`defects.status.${status}`)}</Pill>;
 export const WorkPill = ({ status }: { status: string }) => <Pill tone={WORK_TONE[status]}>{t(`work.${status}`)}</Pill>;
 
-export function Progress({ value, max = 100, tone }: { value: number; max?: number; tone?: 'ok' | 'info' | 'accent' | 'bad' | 'purple' }) {
+export function Progress({ value, max = 100, tone }: { value: number; max?: number; tone?: 'ok' | 'info' | 'accent' | 'bad' | 'purple' | 'phase2' }) {
   const color = tone ? `var(--color-${tone})` : undefined;
   return <progress max={max || 1} value={value} style={color ? ({ '--progress': color } as React.CSSProperties) : undefined} />;
 }
