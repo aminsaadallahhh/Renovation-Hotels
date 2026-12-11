@@ -41,9 +41,10 @@ const phoneBox = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.
  * onPoint(point, zone id) for any such press; onLongPress(point, zone id) for a still press of LONG_PRESS_MS
  * (right-click with a mouse) — never fired while panning or pinching.
  */
-export function PanZoomSvg({ plan, big = false, onTap, onPoint, onLongPress, renderZone, overlay }: {
-  /** big: larger on phones (numbering editor only). */
-  plan: ViewPlan; big?: boolean; onTap?: (zoneId: string) => void; onPoint?: (p: PlanPoint, zoneId: string | null) => void;
+export function PanZoomSvg({ plan, big = false, maxHeight, fill = false, onTap, onPoint, onLongPress, renderZone, overlay }: {
+  /** big: larger on phones (numbering editor, full-screen view). maxHeight: overrides the default height limit. */
+  /** fill: the frame takes exactly maxHeight (full-screen view) and the plan fills its height. */
+  plan: ViewPlan; big?: boolean; maxHeight?: string; fill?: boolean; onTap?: (zoneId: string) => void; onPoint?: (p: PlanPoint, zoneId: string | null) => void;
   onLongPress?: (p: PlanPoint, zoneId: string | null) => void; renderZone: (z: ViewZone, fs: number) => ReactNode; overlay?: ReactNode;
 }) {
   const W = plan.width, H = plan.height;
@@ -60,7 +61,20 @@ export function PanZoomSvg({ plan, big = false, onTap, onPoint, onLongPress, ren
     on(); mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   }, [big]);
-  useEffect(() => { setVb(phone ? phoneBox(full) : full); }, [plan.id, phone]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [home, setHome] = useState<typeof full | null>(null); // view of the ⟲ button when it differs from fit
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (fill && el) {
+      // Full screen: same shape as the frame, the plan's full height shown, centred.
+      const { width: cw, height: ch } = el.getBoundingClientRect(); const k = cw / ch;
+      const b = full.w / full.h > k
+        ? { x: full.x + (full.w - full.h * k) / 2, y: full.y, w: full.h * k, h: full.h }
+        : { x: full.x, y: full.y + (full.h - full.w / k) / 2, w: full.w, h: full.w / k };
+      setHome(b); setVb(b); return;
+    }
+    setHome(null); setVb(phone ? phoneBox(full) : full);
+  }, [plan.id, phone, fill]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toSvg = (cx: number, cy: number) => {
     const m = svgRef.current?.getScreenCTM(); const v = vbRef.current;
@@ -96,7 +110,7 @@ export function PanZoomSvg({ plan, big = false, onTap, onPoint, onLongPress, ren
   return (
     // Editor on phones (big): edge to edge (cancels the page side padding) and up to the screen height; desktop unchanged.
     <div className={big ? 'relative -mx-4 overflow-hidden border-y border-line bg-white md:mx-0 md:rounded-xl md:border' : 'relative overflow-hidden rounded-xl border border-line bg-white'}
-      style={{ aspectRatio: `${fit.w} / ${fit.h}`, maxHeight: phone ? 'calc(100dvh - 5rem)' : '75vh' }}>
+      ref={wrapRef} style={fill ? { height: maxHeight ?? '80dvh' } : { aspectRatio: `${fit.w} / ${fit.h}`, maxHeight: maxHeight ?? (phone ? 'calc(100dvh - 5rem)' : '75vh') }}>
       <svg ref={svgRef} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet" className="size-full touch-none select-none"
         style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }}
         onContextMenu={(e) => {
@@ -163,7 +177,7 @@ export function PanZoomSvg({ plan, big = false, onTap, onPoint, onLongPress, ren
         {([['＋', 1.4, 'plans.zoomIn'], ['−', 1 / 1.4, 'plans.zoomOut']] as const).map(([l, f, k]) => (
           <button key={k} type="button" aria-label={t(k)} onClick={() => zoom(f)} className="size-9 rounded-xl border border-line bg-card text-lg font-bold shadow">{l}</button>
         ))}
-        <button type="button" aria-label={t('plans.reset')} onClick={() => setVb(fit)} className="size-9 rounded-xl border border-line bg-card font-bold shadow">⟲</button>
+        <button type="button" aria-label={t('plans.reset')} onClick={() => setVb(home ?? fit)} className="size-9 rounded-xl border border-line bg-card font-bold shadow">⟲</button>
       </div>
       {overlay}
     </div>
@@ -174,11 +188,11 @@ export function PanZoomSvg({ plan, big = false, onTap, onPoint, onLongPress, ren
  * Read-only plan (Structure): zones are invisible (transparent, no outline), only the numbers show.
  * Numbers are black; rooms we could not get into (« Pas pu ouvrir ») are red. Tap a room to open its sheet.
  */
-export function PlanViewer({ plan, onOpen }: { plan: ViewPlan; onOpen: (roomId: string) => void }) {
+export function PlanViewer({ plan, onOpen, big, maxHeight, fill }: { plan: ViewPlan; onOpen: (roomId: string) => void; big?: boolean; maxHeight?: string; fill?: boolean }) {
   const byId = useMemo(() => new Map(plan.zones.map((z) => [z.id, z])), [plan.zones]);
   const W = plan.width, H = plan.height;
   return (
-    <PanZoomSvg plan={plan}
+    <PanZoomSvg plan={plan} big={big} maxHeight={maxHeight} fill={fill}
       onTap={(id) => { const z = byId.get(id); if (z?.room_id) onOpen(z.room_id); }}
       renderZone={(z, fs) => (
         <g key={z.id} data-zone={z.id} {...(z.room_id ? { 'data-room': z.room_id, 'data-room-number': z.number ?? '' } : {})} className={z.room_id ? 'cursor-pointer' : ''}>

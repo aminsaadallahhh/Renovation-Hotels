@@ -59,6 +59,11 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false, defaul
     const ro = new ResizeObserver(() => setBoxW(el.clientWidth)); ro.observe(el); setBoxW(el.clientWidth);
     return () => ro.disconnect();
   }, [rows.length]);
+  // Phone: narrow lot column (names on two lines) so the bars keep most of the width.
+  const compact = boxW > 0 && boxW < 480;
+  const lw = compact ? 112 : LABEL_W;
+  // Phone: open on Mois, the only scale where the whole project fits.
+  useEffect(() => { if (window.matchMedia('(max-width: 767px)').matches) setScale('mois'); }, []);
   const today = todayDay();
   const end = deadline ? toDay(deadline) : null; // final deadline of the works
 
@@ -75,7 +80,7 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false, defaul
     return { from: a, to: b };
   }, [dated.map((r) => `${r.start}${r.end}`).join(), scale, today, end]); // eslint-disable-line react-hooks/exhaustive-deps
   const days = to - from + 1;
-  const ppd = scale === 'mois' && boxW > LABEL_W ? Math.max(1.5, (boxW - LABEL_W - 2) / days) : PPD[scale], width = days * ppd;
+  const ppd = scale === 'mois' && boxW > lw ? Math.max(0.5, (boxW - lw - 2) / days) : PPD[scale], width = days * ppd;
   const cols = units(scale, from, to);
   const x = (d: number) => (d - from) * ppd;
 
@@ -83,7 +88,7 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false, defaul
   useEffect(() => {
     const el = scroller.current; if (!el) return;
     const focus = today >= from && today <= to ? today : from;
-    el.scrollLeft = Math.max(0, x(focus) - (el.clientWidth - LABEL_W) / 3);
+    el.scrollLeft = Math.max(0, x(focus) - (el.clientWidth - lw) / 3);
   }, [scale, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const groups = ([1, 2] as const).map((p) => ({ p, rows: shown.filter((r) => r.phase === p) })).filter((g) => g.rows.length);
@@ -96,10 +101,10 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false, defaul
       </div>
       {!groups.length ? <Empty>Aucun lot planifié pour le moment.</Empty> : (
         <div ref={scroller} className="overflow-x-auto rounded-[14px] border border-line">
-          <div className="relative" style={{ width: LABEL_W + width }}>
+          <div className="relative" style={{ width: lw + width }}>
             {/* Header: months band, then days / weeks / months. */}
             <div className="sticky top-0 z-20 flex border-b border-line bg-card">
-              <div className="sticky left-0 z-30 flex shrink-0 items-end border-r border-line bg-card px-3 pb-2 text-xs font-semibold text-ink-2" style={{ width: LABEL_W }}>Lot</div>
+              <div className="sticky left-0 z-30 flex shrink-0 items-end border-r border-line bg-card px-3 pb-2 text-xs font-semibold text-ink-2" style={{ width: lw }}>Lot</div>
               <div className="relative" style={{ width }}>
                 {scale !== 'mois' ? (
                   <div className="flex h-7 border-b border-line">
@@ -117,10 +122,10 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false, defaul
                   ))}
                 </div>
                 {today >= from && today <= to ? (
-                  <span className="absolute -bottom-px z-10 -translate-x-1/2 rounded-full bg-accent px-1.5 text-[10px] leading-4 font-semibold text-white" style={{ left: Math.max(x(today) + ppd / 2, 34) }}>Aujourd’hui</span>
+                  <span className="absolute -bottom-px z-10 -translate-x-1/2 rounded-full bg-accent px-1.5 text-[11px] leading-4 font-semibold whitespace-nowrap text-on-accent" style={{ left: Math.max(x(today) + ppd / 2, 34) }}>Aujourd’hui</span>
                 ) : null}
                 {end != null && end >= from && end <= to ? (
-                  <span className="absolute -bottom-px z-10 -translate-x-full rounded-full bg-bad px-1.5 text-[10px] leading-4 font-semibold whitespace-nowrap text-white" style={{ left: x(end) + ppd }}>Fin des travaux</span>
+                  <span className="absolute -bottom-px z-10 -translate-x-full rounded-full bg-bad px-1.5 text-[11px] leading-4 font-semibold whitespace-nowrap text-on-bad" style={{ left: x(end) + ppd }}>Fin des travaux</span>
                 ) : null}
               </div>
             </div>
@@ -128,25 +133,25 @@ export function Gantt({ rows, deadline = null, onEdit, showEmpty = false, defaul
             {/* Rows */}
             <div className="relative">
               {/* Column lines and weekends, behind the bars. */}
-              <div className="pointer-events-none absolute inset-y-0 flex" style={{ left: LABEL_W, width }}>
+              <div className="pointer-events-none absolute inset-y-0 flex" style={{ left: lw, width }}>
                 {cols.map((u) => <div key={u.from} className={cn('h-full border-l border-line/60 first:border-l-0', u.shade && 'bg-sunken/70')} style={{ width: u.days * ppd }} />)}
               </div>
-              {today >= from && today <= to ? <div className="pointer-events-none absolute inset-y-0 z-10 w-px bg-accent" style={{ left: LABEL_W + x(today) + ppd / 2 }} /> : null}
-              {end != null && end >= from && end <= to ? <div className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-bad" style={{ left: LABEL_W + x(end) + ppd }} title={`Fin des travaux : ${fmtShort(deadline!)}`} /> : null}
+              {today >= from && today <= to ? <div className="pointer-events-none absolute inset-y-0 z-10 w-px bg-accent" style={{ left: lw + x(today) + ppd / 2 }} /> : null}
+              {end != null && end >= from && end <= to ? <div className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-bad" style={{ left: lw + x(end) + ppd }} title={`Fin des travaux : ${fmtShort(deadline!)}`} /> : null}
               {groups.map((g) => (
                 <div key={g.p}>
                   {g.rows.map((r) => {
                     const has = !!(r.start && r.end);
                     const left = has ? x(toDay(r.start!)) : 0, w = has ? (toDay(r.end!) - toDay(r.start!) + 1) * ppd : 0;
                     const done = r.pct ?? 0, late = has && end != null && toDay(r.end!) > end;
-                    const tone = r.phase === 2 ? { track: 'bg-phase2-bg ring-1 ring-phase2/25', fill: 'bg-phase2' } : { track: 'bg-ok-bg ring-1 ring-ok/25', fill: 'bg-ok' };
+                    const tone = r.phase === 2 ? { track: 'bg-phase2/20 ring-1 ring-inset ring-phase2', fill: 'bg-phase2' } : { track: 'bg-ok/25 ring-1 ring-inset ring-ok', fill: 'bg-ok' };
                     const title = has ? `${r.label} · ${fmtShort(r.start!)} → ${fmtShort(r.end!)}${r.pct != null ? ` · ${r.pct} % réalisé` : ''}` : `${r.label} · pas encore planifié`;
                     const Tag = onEdit ? 'button' : 'div';
                     return (
                       <Tag key={`${r.phase}:${r.code}`} {...(onEdit ? { type: 'button' as const, onClick: () => onEdit(r) } : {})} title={title}
                         className={cn('relative flex w-full border-b border-line/60 text-left last:border-b-0', onEdit && 'press cursor-pointer hover:bg-hover')} style={{ height: ROW_H }}>
-                        <div className="sticky left-0 z-10 flex shrink-0 items-center border-r border-line bg-card px-3 text-[13px]" style={{ width: LABEL_W }}>
-                          <span className="truncate">{r.label}</span>
+                        <div className="sticky left-0 z-10 flex shrink-0 items-center border-r border-line bg-card px-3 text-[13px]" style={{ width: lw }}>
+                          <span className={compact ? 'line-clamp-2 text-[12px] leading-tight' : 'truncate'}>{r.label}</span>
                         </div>
                         <div className="relative" style={{ width }}>
                           {has ? (
