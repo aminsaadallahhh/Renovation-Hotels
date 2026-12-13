@@ -67,29 +67,6 @@ export async function updateRoomAction(id: string, input: RoomInput) {
   });
 }
 
-/** Type, view or PMR changed from the room sheet chips. */
-export async function setRoomIdentityAction(id: string, patch: { type?: string; vue?: string | null; pmr?: boolean }) {
-  return act(async () => {
-    const ctx = await actionCtx();
-    const old = await getRoom(ctx.db, id);
-    assertRoom(ctx, old, 'edit_rooms');
-    const next: Partial<Room> = {};
-    if (patch.type !== undefined) {
-      const c = typeCode(await roomTypesOf(ctx.db, old.projectId), patch.type);
-      if (!c) throw bad('Type : choisissez un type de la liste');
-      next.type = c;
-    }
-    if (patch.vue !== undefined) {
-      if (patch.vue && !(VUE_OPTIONS as readonly string[]).includes(patch.vue)) throw bad('Vue : choisissez dans la liste');
-      next.vue = patch.vue || null;
-    }
-    if (patch.pmr !== undefined) next.pmr = !!patch.pmr;
-    await ctx.db.update(rooms).set({ ...next, updatedAt: new Date() }).where(eq(rooms.id, old.id));
-    await log(ctx.db, ctx, 'update', 'room', old.id, Object.fromEntries(Object.keys(next).map((k) => [k, old[k as keyof Room]])), next);
-    return true;
-  }, { revalidate: false });
-}
-
 /** The room is archived, never erased: its history stays available. */
 export async function deleteRoomAction(id: string) {
   return act(async () => {

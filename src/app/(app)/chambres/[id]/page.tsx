@@ -73,7 +73,7 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
       </div>
 
       {d.can.entry ? (
-        <RoomEntry key={r.id} room={{ id: r.id, status: r.status, type: r.type, vue: r.vue, pmr: r.pmr }} survey={d.survey} defects={d.defects}
+        <RoomEntry key={r.id} roomId={r.id} initial={{ at: d.at, survey: d.survey, ident: { type: r.type, vue: r.vue, pmr: r.pmr }, defects: d.defects }}
           types={d.types} canEditRoom={d.can.edit} canVerify={d.can.verify} />
       ) : (
         <>

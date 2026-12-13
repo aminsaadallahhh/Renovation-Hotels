@@ -33,7 +33,7 @@ export function VerifyButtons({ defectId, onDone }: { defectId: string; onDone: 
   const [busy, setBusy] = useState(false);
   const send = async (ok: boolean) => {
     setBusy(true);
-    const r = await verifyAction(defectId, ok, ok ? undefined : note);
+    const r = await verifyAction(defectId, ok, ok ? undefined : note).catch(() => ({ ok: false as const, error: t('defects.notSent') }));
     setBusy(false);
     if (!r.ok) { toast.error(r.error); return; }
     toast.success(ok ? t('work.validated') : t('work.sentBack'));
@@ -61,7 +61,8 @@ export function DefectSheet({ defect: d, onClose, onChanged, canVerify }: { defe
   const [annot, setAnnot] = useState<Photo | null>(null);
   const [rmPhoto, setRmPhoto] = useState<Photo | null>(null);
   const [proof, setProof] = useState<string | null>(null);
-  useEffect(() => { if (d) { setNote(d.description || ''); setPrio(d.priority); } }, [d]);
+  // Only when another defect is opened: a page refresh must not erase the note being typed.
+  useEffect(() => { if (d) { setNote(d.description || ''); setPrio(d.priority); } }, [d?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const persist = async () => {
     if (!d || (note === (d.description || '') && prio === d.priority)) return true;
@@ -69,7 +70,7 @@ export function DefectSheet({ defect: d, onClose, onChanged, canVerify }: { defe
     if (!r.ok) toast.error(r.error);
     return r.ok;
   };
-  const wrap = async (fn: () => Promise<boolean>) => { setBusy(true); try { if (await fn()) { onChanged(); } } finally { setBusy(false); } };
+  const wrap = async (fn: () => Promise<boolean>) => { setBusy(true); try { if (await fn()) { onChanged(); } } catch { toast.error(t('defects.notSent')); } finally { setBusy(false); } };
 
   return (
     <>

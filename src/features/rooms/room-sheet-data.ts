@@ -9,6 +9,7 @@ import { defects } from '@/server/db/schema';
 
 export async function roomSheetData(ctx: Ctx & { project: Project }, id: string) {
   const { db, user } = ctx;
+  const at = Date.now(); // before any reading: see EntryState
   const [room] = await db.select().from(rooms).where(eq(rooms.id, id));
   if (!room || room.archivedAt || !canSeeRoom(ctx, room)) notFound();
   const [floor] = await db.select({ id: floors.id, name: floors.name, level: floors.level }).from(floors).where(eq(floors.id, room.floorId));
@@ -30,6 +31,7 @@ export async function roomSheetData(ctx: Ctx & { project: Project }, id: string)
   const types = await db.select({ code: roomTypes.code, label: roomTypes.label, active: roomTypes.active }).from(roomTypes)
     .where(eq(roomTypes.projectId, room.projectId)).orderBy(roomTypes.sort);
   return {
+    at,
     room: { ...room, notes: user.role === 'client' ? null : room.notes, blockLabel: block?.label ?? null, phase: block?.phase ?? null,
       typeLabel: type?.label ?? room.type, surface: type?.surface ?? null },
     survey: (room.survey || {}) as SurveyValues,

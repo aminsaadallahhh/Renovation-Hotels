@@ -1,14 +1,12 @@
 'use server';
 import { and, eq, isNull } from 'drizzle-orm';
 import { DEFECT_STATUSES, PRIORITIES } from '@/domain/labels';
-import { cleanSurvey, FIELDS, SurveyError, type SurveyValues } from '@/domain/survey';
 import { act, oneOf, req, str } from '@/server/action';
 import { log } from '@/server/audit';
 import { actionCtx, assertRoom, type Ctx } from '@/server/context';
 import { defectCategories, defectPhotos, defectProofs, defects, rooms, trades, workers, type Defect } from '@/server/db/schema';
-import { syncAutoDefects } from '@/server/defects';
 import { AppError, bad, forbidden, notFound } from '@/server/errors';
-import { getRoom, markInspected, nextDefectRef } from '@/server/rooms';
+import { getRoom } from '@/server/rooms';
 import { storeFile } from '@/server/storage';
 
 async function getDefect(ctx: Ctx, id: string): Promise<Defect> {
@@ -37,46 +35,7 @@ async function validateDefect(ctx: Ctx, body: DefectInput) {
   };
 }
 
-// ---------- Survey sheet (autosaved) ----------
-export async function saveSurveyAction(roomId: string, values: Record<string, unknown>) {
-  return act(async () => {
-    const ctx = await actionCtx();
-    const room = await getRoom(ctx.db, roomId);
-    assertRoom(ctx, room, 'manage_defects');
-    let clean: SurveyValues;
-    try { clean = cleanSurvey(values || {}); } catch (e) { if (e instanceof SurveyError) throw bad(e.message); throw e; }
-    const before = (room.survey || {}) as SurveyValues;
-    await ctx.db.transaction(async (tx) => {
-      const t = new Date();
-      await tx.update(rooms).set({ survey: clean, surveyUpdatedAt: t, updatedAt: t }).where(eq(rooms.id, room.id));
-      await markInspected(tx, ctx, room);
-      const changed = Object.fromEntries(FIELDS.map((f) => f.key).filter((k) => String(before[k] ?? '') !== String(clean[k] ?? '')).map((k) => [k, clean[k] ?? null]));
-      if (Object.keys(changed).length) await log(tx, ctx, 'survey', 'room', room.id, null, { changed: Object.keys(changed).length, fields: changed });
-      await syncAutoDefects(tx, ctx, room, clean);
-    });
-    return { values: clean };
-  }, { revalidate: false });
-}
-
-// ---------- Defects ----------
-export async function addDefectAction(roomId: string, input: DefectInput) {
-  return act(async () => {
-    const ctx = await actionCtx();
-    const room = await getRoom(ctx.db, roomId);
-    assertRoom(ctx, room, 'manage_defects');
-    const d = await validateDefect(ctx, input);
-    return ctx.db.transaction(async (tx) => {
-      const ref = await nextDefectRef(tx, room);
-      const id = crypto.randomUUID();
-      await tx.insert(defects).values({ id, ref, projectId: room.projectId, roomId: room.id, ...d, identifiedBy: ctx.user.id });
-      await markInspected(tx, ctx, room);
-      await log(tx, ctx, 'create', 'defect', id, null, { ref, ...d, room_number: room.number });
-      await log(tx, ctx, 'defect_add', 'room', room.id, null, { ref, title: d.title, category: d.categoryCode });
-      return { id, ref };
-    });
-  }, { revalidate: false });
-}
-
+// ---------- Defects (added from the room sheet: server/room-entry.ts) ----------
 export async function updateDefectAction(id: string, input: DefectInput) {
   return act(async () => {
     const ctx = await actionCtx();

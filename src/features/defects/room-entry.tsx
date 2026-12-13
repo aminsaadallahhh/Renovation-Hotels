@@ -1,101 +1,75 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Chip, Field, FormError, Input, Textarea } from '@/components/ui/field';
 import { CATEGORY_LABEL, DEFECT_TEMPLATES } from '@/domain/catalog';
 import { VUE_OPTIONS } from '@/domain/labels';
-import { CHAR_GROUPS, FIELD_BY_KEY, SECTIONS, TONE, type SurveyField, type SurveyValues } from '@/domain/survey';
-import { setRoomIdentityAction } from '@/features/rooms/actions';
+import type { EntryState, RoomIdent } from '@/domain/room-entry';
+import { CHAR_GROUPS, FIELD_BY_KEY, SECTIONS, TONE, type SurveyField } from '@/domain/survey';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { DefectView } from '@/server/rooms';
-import { addDefectAction, saveSurveyAction } from './actions';
 import { DefectSheet } from './defect-sheet';
+import { entryStore } from './entry-store';
 
 const WORK_MARK: Record<string, string> = { en_cours: ' 🔧', termine: ' ⏳', a_refaire: ' ↩' };
 const charKeys = new Set(CHAR_GROUPS.flatMap((g) => g.keys));
 const STATE_SECS = SECTIONS.map((sec, i) => ({ ...sec, i, fields: sec.fields.filter((f) => !charKeys.has(f.key)) })).filter((s) => s.fields.length || s.categories.length);
 
-type RoomIdentity = { id: string; status: string; type: string; vue: string | null; pmr: boolean };
+/** Quiet time before the rest of the page (status, history) is brought up to date. */
+const PAGE_REFRESH_AFTER = 6000;
 
-export function RoomEntry({ room, survey, defects, types, canEditRoom, canVerify, onStatus }: {
-  room: RoomIdentity; survey: SurveyValues; defects: DefectView[]; types: { code: string; label: string }[];
-  canEditRoom: boolean; canVerify: boolean; onStatus?: () => void;
+export function RoomEntry({ roomId, initial, types, canEditRoom, canVerify }: {
+  roomId: string; initial: EntryState; types: { code: string; label: string }[]; canEditRoom: boolean; canVerify: boolean;
 }) {
   const router = useRouter();
-  const [val, setVal] = useState<SurveyValues>(() => ({ ...survey }));
-  const [ident, setIdent] = useState({ type: room.type, vue: room.vue, pmr: room.pmr });
-  const [saveState, setSaveState] = useState<{ text: string; tone?: 'ok' | 'bad' }>({ text: t('entry.autosave') });
+  const [store] = useState(() => entryStore(roomId, initial));
+  const v = useSyncExternalStore(store.subscribe, store.getView, store.getView);
+  const { survey: val, ident, defects } = v;
   const [openId, setOpenId] = useState<string | null>(null);
   const [other, setOther] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saving = useRef(false), pending = useRef(false), latest = useRef(val);
-  latest.current = val;
+
+  // Fresh page data (older data, e.g. after « back », is ignored by the store).
+  useEffect(() => { store.sync(initial); }, [store, initial]);
+  useEffect(() => {
+    if (store.restoreDraft()) toast(t('entry.restored'));
+    else if (store.pageStale) router.refresh();
+    return () => {
+      // Leaving the room: send what is left, then let the next page show it.
+      void store.flush();
+      if (store.pageStale || !store.clean) store.whenClean(() => { store.pageStale = false; router.refresh(); });
+    };
+  }, [store, router]);
+  // The page is refreshed only once the person has stopped, never between two touches.
+  useEffect(() => {
+    if (v.status !== 'saved' || !store.pageStale) return;
+    const timer = setTimeout(() => router.refresh(), PAGE_REFRESH_AFTER);
+    return () => clearTimeout(timer);
+  }, [v, store, router]);
 
   const open = defects.filter((d) => d.status === 'ouvert');
-  const openDefect = useMemo(() => defects.find((d) => d.id === openId) || null, [defects, openId]);
-  const countOf = (f: SurveyField) => (val[f.key] === undefined ? f.def ?? 0 : Number(val[f.key]));
-
-  async function saveNow() {
-    if (saving.current) { pending.current = true; return; }
-    saving.current = true; setSaveState({ text: t('entry.saving') });
-    const r = await saveSurveyAction(room.id, latest.current);
-    if (r.ok) {
-      setVal(r.data.values);
-      setSaveState({ text: t('entry.saved'), tone: 'ok' });
-      router.refresh();
-      onStatus?.();
-    } else setSaveState({ text: r.error, tone: 'bad' });
-    saving.current = false;
-    if (pending.current) { pending.current = false; saveNow(); }
-  }
-  const change = (next: SurveyValues) => {
-    setVal(next); latest.current = next;
-    setSaveState({ text: t('entry.unsaved') });
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(saveNow, 700);
-  };
-  useEffect(() => () => { if (timer.current) { clearTimeout(timer.current); saveNow(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const setField = (key: string, v: string | number | undefined) => {
-    const next = { ...val };
-    if (v === undefined || v === '') delete next[key]; else next[key] = v;
-    change(next);
-  };
-
-  async function setIdentity(patch: Partial<typeof ident>) {
-    const before = ident;
-    setIdent((x) => ({ ...x, ...patch }));
-    setSaveState({ text: t('entry.saving') });
-    const r = await setRoomIdentityAction(room.id, patch);
-    if (!r.ok) { setIdent(before); toast.error(r.error); setSaveState({ text: r.error, tone: 'bad' }); return; }
-    setSaveState({ text: t('entry.roomSaved'), tone: 'ok' });
-    router.refresh();
-  }
-
-  async function addDefect(category: string, title: string) {
-    setBusy(`${category}|${title}`);
-    const r = await addDefectAction(room.id, { category_code: category, title });
-    setBusy(null);
-    if (!r.ok) { toast.error(r.error); return false; }
-    setSaveState({ text: t('entry.saved'), tone: 'ok' });
-    router.refresh(); onStatus?.();
-    return true;
-  }
+  const openDefect = defects.find((d) => d.id === openId) || null;
+  const countOf = (f: SurveyField) => { const c = store.getView().survey[f.key]; return c === undefined ? f.def ?? 0 : Number(c); };
+  const setField = (key: string, x: string | number | undefined) => store.setField(key, x);
+  const setIdentity = (patch: Partial<RoomIdent>) => store.setIdent(patch);
+  const addDefect = (category: string, title: string) => store.addDefect(category, title);
+  const saveState: { text: string; tone?: 'ok' | 'bad' } =
+    v.status === 'saved' ? { text: t('entry.saved'), tone: 'ok' }
+      : v.status === 'offline' ? { text: t('entry.offline'), tone: 'bad' }
+        : v.status === 'error' ? { text: v.error || t('entry.failed'), tone: 'bad' }
+          : { text: t(v.status === 'saving' ? 'entry.saving' : v.status === 'editing' ? 'entry.unsaved' : 'entry.autosave') };
 
   const fieldEl = (f: SurveyField) => {
     if (f.type === 'count') {
       const n = countOf(f);
       return (
         <div key={f.key} className={cn('flex overflow-hidden rounded-xl border', n ? 'border-primary' : 'border-line')}>
-          <button type="button" onClick={() => setField(f.key, n + 1)} className={cn('flex min-h-11 flex-1 items-center justify-between gap-2 px-3 text-left text-sm font-semibold', n ? 'bg-primary text-on-primary' : 'bg-card hover:bg-hover')}>
+          <button type="button" onClick={() => setField(f.key, countOf(f) + 1)} className={cn('flex min-h-11 flex-1 items-center justify-between gap-2 px-3 text-left text-sm font-semibold', n ? 'bg-primary text-on-primary' : 'bg-card hover:bg-hover')}>
             <span>＋ {f.label}</span><b className="text-base tabular-nums">{n}</b>
           </button>
-          <button type="button" aria-label={`${t('entry.minus')} ${f.label}`} onClick={() => setField(f.key, Math.max(0, n - 1))} className="w-11 border-l border-line bg-card text-lg font-bold hover:bg-hover">−</button>
+          <button type="button" aria-label={`${t('entry.minus')} ${f.label}`} onClick={() => setField(f.key, Math.max(0, countOf(f) - 1))} className="w-11 border-l border-line bg-card text-lg font-bold hover:bg-hover">−</button>
         </div>
       );
     }
@@ -161,9 +135,11 @@ export function RoomEntry({ room, survey, defects, types, canEditRoom, canVerify
       <p className="text-sm text-ink-2">{t('entry.partStateHint')}</p>
       {STATE_SECS.map((sec) => {
         const mine = open.filter((d) => sec.categories.includes(d.categoryCode));
+        const adding = v.pendingAdds.filter((d) => sec.categories.includes(d.category));
+        const total = mine.length + adding.length;
         return (
           <section key={sec.title} id={`rub-${sec.i}`} className="mb-3 scroll-mt-28 rounded-card border border-line bg-card p-6">
-            <h3><span className="mr-1">{sec.icon}</span> {sec.title} {mine.length ? <small className="font-normal text-ink-2">· {t('defects.nOpen', { n: mine.length })}</small> : null}</h3>
+            <h3><span className="mr-1">{sec.icon}</span> {sec.title} {total ? <small className="font-normal text-ink-2">· {t('defects.nOpen', { n: total })}</small> : null}</h3>
             {sec.fields.length ? fieldsBlock(sec.fields) : null}
             {sec.categories.length ? (
               <div className="mt-2">
@@ -176,17 +152,19 @@ export function RoomEntry({ room, survey, defects, types, canEditRoom, canVerify
                       {sec.categories.length > 1 ? <span className="mr-1 text-xs font-bold tracking-wide text-ink-2 uppercase">{CATEGORY_LABEL[code]}</span> : null}
                       {tpl.map((title) => {
                         const d = mine.find((x) => x.categoryCode === code && x.title === title);
-                        return d ? (
+                        const p = d ? null : adding.find((x) => x.category === code && x.title === title);
+                        return p ? <Chip key={title} on tone="bad" onClick={() => setOpenId(p.id)}>✓ {title}</Chip> : d ? (
                           <Chip key={title} on tone="bad" onClick={() => setOpenId(d.id)}>
                             ✓ {title}{d.photos.length ? ` 📷${d.photos.length}` : ''}{d.description ? ' ✎' : ''}{WORK_MARK[d.workStatus] || ''}
                           </Chip>
-                        ) : <Chip key={title} disabled={busy === `${code}|${title}`} onClick={() => addDefect(code, title)}>{title}</Chip>;
+                        ) : <Chip key={title} onClick={() => addDefect(code, title)}>{title}</Chip>;
                       })}
                       {extra.map((d) => (
                         <Chip key={d.id} on tone="bad" className={d.sourceKey ? 'italic' : ''} onClick={() => setOpenId(d.id)}>
                           ✓ {d.title}{d.photos.length ? ` 📷${d.photos.length}` : ''}{WORK_MARK[d.workStatus] || ''}
                         </Chip>
                       ))}
+                      {adding.filter((x) => x.category === code && !tpl.includes(x.title)).map((x) => <Chip key={x.id} on tone="bad" onClick={() => setOpenId(x.id)}>✓ {x.title}</Chip>)}
                       <Chip className="border-dashed" onClick={() => setOther(code)}>＋ {t('defects.otherShort')}</Chip>
                     </div>
                   );
@@ -207,15 +185,15 @@ export function RoomEntry({ room, survey, defects, types, canEditRoom, canVerify
   );
 }
 
-function OtherDefect({ category, onClose, onAdd }: { category: string | null; onClose: () => void; onAdd: (c: string, title: string) => Promise<boolean> }) {
+function OtherDefect({ category, onClose, onAdd }: { category: string | null; onClose: () => void; onAdd: (c: string, title: string) => void }) {
   const [err, setErr] = useState<string | null>(null);
   return (
     <Dialog open={!!category} onClose={onClose} title={category ? CATEGORY_LABEL[category] : ''}>
-      <form onSubmit={async (e) => {
+      <form onSubmit={(e) => {
         e.preventDefault();
         const title = String(new FormData(e.currentTarget).get('title') || '').trim();
         if (!title) { setErr(`${t('defects.title')} : ${t('common.required')}`); return; }
-        if (await onAdd(category!, title)) onClose();
+        setErr(null); onAdd(category!, title); onClose();
       }}>
         <FormError error={err} />
         <Field label={t('defects.title')} required><Input name="title" maxLength={160} required autoFocus /></Field>

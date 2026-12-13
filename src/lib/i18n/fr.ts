@@ -71,6 +71,7 @@ export const fr = {
       act: { room: 'Chambre {n}', created: 'ajoutée', imported: 'importée', deleted: 'supprimée', updated: 'modifiée' },
     },
     defects: {
+      notSent: 'Pas de réseau : non enregistré, réessayez',
       title2: 'Défauts de la chambre', tapCategory: 'Touchez une catégorie, puis le défaut constaté. Ajoutez une photo et une note.',
       openCount: '{n} ouvert(s)', pick: 'Choisissez le défaut constaté :', other: 'Autre défaut (saisie libre)',
       new: 'Nouveau défaut — chambre {n}', edit: 'Modifier {ref}', category: 'Catégorie', title: 'Défaut', note: 'Note',
@@ -89,6 +90,7 @@ export const fr = {
       partStateHint: 'Ce que vous constatez aujourd’hui : comptages, humidité, états, puis les défauts à réparer.',
       nothingYet: 'Rien de saisi pour l’instant.', defectsHeading: 'Défauts relevés', identity: 'Type, vue et PMR', openingBalcony: 'Ouverture et balcon', roomSaved: 'Chambre mise à jour',
       problems: 'Problèmes constatés — touchez pour ajouter', saving: 'Enregistrement…', saved: '✓ Enregistré', unsaved: 'Modification en cours…',
+      offline: 'Pas de réseau : gardé sur cet appareil, nouvel essai automatique…', failed: 'Non enregistré : vos saisies sont gardées sur cet appareil', restored: 'Saisies non envoyées retrouvées : enregistrement…',
       autosave: 'Chaque toucher est enregistré automatiquement.', minus: 'Retirer un', more: 'Informations, inspection et historique',
       autoDefect: 'ajouté par le relevé', removeDefect: 'Retirer ce défaut', removedReason: 'Retiré lors de la saisie',
     },
